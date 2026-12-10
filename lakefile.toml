@@ -1,0 +1,12 @@
+name = "songbidhan"
+defaultTargets = ["Songbidhan", "songbidhan", "Tests"]
+
+[[lean_lib]]
+name = "Songbidhan"
+
+[[lean_lib]]
+name = "Tests"
+
+[[lean_exe]]
+name = "songbidhan"
+root = "Main"
