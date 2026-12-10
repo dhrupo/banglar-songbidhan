@@ -55,3 +55,14 @@ def fakeSection (text : String) : Section :=
   ["refers to article 58B, which is omitted"]
 #guard (crossReferenceFindings (fakeSection "see article 400")).length == 1
 #guard (markerFindings (fakeSection "[^3][new words]")).length == 1
+
+-- The Pages site reads this export; its counts must match what `check` prints.
+def exportedLength (key : String) : Nat :=
+  match (exportJson.getObjValD key).getArr? with
+  | .ok rows => rows.size
+  | .error _ => 0
+
+#guard exportedLength "findings" == allFindings.length
+#guard exportedLength "amendments" == 17
+#guard exportedLength "articles" == 170
+#guard ((exportJson.getObjValD "articles").getArrVal? 0 |>.toOption |>.map (·.getObjValD "number")) == some (Lean.Json.str "1")

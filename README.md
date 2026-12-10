@@ -55,6 +55,16 @@ them, and later amendments overwrote the rest.
 cases prove that the checks that find nothing today (`dead-reference`, `stale-term`, `footnote-marker`) still fire.
 `Songbidhan/Amendments.lean` proves that there are 17 amendments, numbered 1 to 17, in date order.
 
+## Website
+
+`docs/` is a GitHub Pages site that shows the timeline, the findings and every article's history. It reads
+`docs/data.json`, which comes from the checker itself:
+
+```sh
+lake exe songbidhan export > docs/data.json
+npm install && npx playwright test   # serves docs/ and checks the page
+```
+
 ## Use it
 
 ```sh

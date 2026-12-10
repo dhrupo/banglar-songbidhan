@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banglar Songbidhan: the Bangladesh Constitution, checked</title>
+<meta name="description" content="Amendment history and published-text errors in the Bangladesh Constitution on bdlaws, found by a Lean 4 checker.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --ink: #1c1c1e; --muted: #5d6066; --line: #e2e2e5; --paper: #fbfaf7; --card: #ffffff;
+    --accent: #0b6e4f; --accent-soft: #e3f1eb;
+    --error: #b3261e; --error-bg: #fbeaea; --warning: #8a5a00; --warning-bg: #fff3d6; --info: #2f5aa8; --info-bg: #e8eefa;
+    --heat-0: #eeeeea; --heat-1: #cfe6da; --heat-2: #8fc7aa; --heat-3: #4f9f7a; --heat-4: #0b6e4f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #ececec; --muted: #a2a5ab; --line: #34363b; --paper: #141517; --card: #1c1e21;
+      --accent: #5fc79a; --accent-soft: #17302a;
+      --error: #ff8a80; --error-bg: #3a1e1e; --warning: #f3c26a; --warning-bg: #3a2f17; --info: #8fb0ff; --info-bg: #1e2638;
+      --heat-0: #26282c; --heat-1: #1d3a2f; --heat-2: #24604a; --heat-3: #2f8a66; --heat-4: #5fc79a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 1.35rem; margin: 56px 0 6px; }
+  p.lead { color: var(--muted); margin: 0; max-width: 62ch; }
+  .hint { color: var(--muted); font-size: .92rem; margin: 0 0 16px; }
+  a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 28px 0 0; padding: 0; list-style: none; }
+  .stats li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .stats strong { display: block; font-size: 1.8rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stats span { color: var(--muted); font-size: .9rem; }
+
+  .timeline { list-style: none; padding: 0; margin: 0; }
+  .timeline li { display: grid; grid-template-columns: 52px 112px 1fr; gap: 12px; align-items: start;
+    padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .timeline .year { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .timeline .word { font-weight: 600; }
+  .timeline .subject { margin: 0 0 6px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); }
+  .bar { height: 10px; border-radius: 999px; background: var(--accent); min-width: 2px; }
+  .bar.none { background: var(--line); }
+  .court { font-size: .85rem; margin-top: 6px; padding: 4px 10px; border-radius: 6px; display: inline-block; }
+  .court.struck-down { background: var(--error-bg); color: var(--error); }
+  .court.restored { background: var(--warning-bg); color: var(--warning); }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  .filters button { font: inherit; font-size: .9rem; padding: 6px 14px; min-height: 36px; border-radius: 999px; cursor: pointer;
+    background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { color: var(--muted); font-weight: 600; font-size: .82rem; }
+  .sev { font-size: .78rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .sev.error { background: var(--error-bg); color: var(--error); }
+  .sev.warning { background: var(--warning-bg); color: var(--warning); }
+  .sev.info { background: var(--info-bg); color: var(--info); }
+  .link-button { font: inherit; color: var(--accent); background: none; border: 0; padding: 4px 0; cursor: pointer; text-decoration: underline; }
+  td code, td:nth-child(3) { white-space: nowrap; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .88em; }
+
+  .map { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; }
+  .map button { font: inherit; font-size: .78rem; font-variant-numeric: tabular-nums; min-height: 40px; padding: 4px 2px;
+    border: 1px solid transparent; border-radius: 6px; cursor: pointer; color: var(--ink); background: var(--heat-0); }
+  .map button.omitted { background: transparent; border: 1px dashed var(--muted); color: var(--muted); }
+  .map button[data-heat="1"] { background: var(--heat-1); }
+  .map button[data-heat="2"] { background: var(--heat-2); }
+  .map button[data-heat="3"] { background: var(--heat-3); color: #fff; }
+  .map button[data-heat="4"] { background: var(--heat-4); color: #fff; }
+  @media (prefers-color-scheme: dark) { .map button[data-heat="4"] { color: #10261d; } }
+  .map button.flagged { box-shadow: inset 0 0 0 2px var(--error); }
+  .map button[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: .85rem; color: var(--muted); margin: 0 0 12px; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+  .search { width: 100%; max-width: 360px; font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); margin: 0 0 12px; }
+  .detail { margin-top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; }
+  .detail h3 { margin: 0 0 4px; font-size: 1.1rem; }
+  .detail ol { padding-left: 20px; margin: 12px 0 0; }
+  .detail li { margin: 0 0 10px; }
+  .detail .when { font-weight: 600; }
+  footer { margin-top: 64px; color: var(--muted); font-size: .88rem; }
+  @media (max-width: 560px) {
+    .timeline li { grid-template-columns: 44px 1fr; }
+    .timeline .word { grid-column: 2; }
+    .timeline .body { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Banglar Songbidhan</h1>
+    <p class="lead">The Constitution of the People's Republic of Bangladesh, as published on
+      <a id="source-link" href="https://bdlaws.minlaw.gov.bd/act-367.html">bdlaws</a>, read by a Lean 4 checker.
+      It follows each amendment footnote and lists the mistakes in the published text.</p>
+    <ul class="stats" aria-label="Summary">
+      <li><strong id="stat-articles">–</strong><span>sections on bdlaws</span></li>
+      <li><strong id="stat-footnotes">–</strong><span>amendment footnotes</span></li>
+      <li><strong id="stat-amendments">–</strong><span>amendments, 1973–2018</span></li>
+      <li><strong id="stat-findings">–</strong><span id="stat-findings-label">findings</span></li>
+    </ul>
+  </header>
+
+  <section aria-labelledby="timeline-title">
+    <h2 id="timeline-title">Amendments</h2>
+    <p class="hint">Bar length = how many sections still carry a footnote for that amendment. A grey bar means no footnote is left.</p>
+    <ol class="timeline" id="timeline"></ol>
+  </section>
+
+  <section aria-labelledby="findings-title">
+    <h2 id="findings-title">Findings</h2>
+    <p class="hint">Problems in the published text today. Pick a section number to see its history below.</p>
+    <div class="filters" role="group" aria-label="Filter by severity" id="filters"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Severity</th><th scope="col">Check</th><th scope="col">Section</th><th scope="col">What is wrong</th></tr></thead>
+        <tbody id="findings"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="map-title">
+    <h2 id="map-title">Every section</h2>
+    <p class="hint">Darker = amended more often. A red ring marks a section with a finding. Pick one to read its footnotes.</p>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:var(--heat-0)"></i>no footnotes</span>
+      <span><i style="background:var(--heat-1)"></i>1</span>
+      <span><i style="background:var(--heat-2)"></i>2</span>
+      <span><i style="background:var(--heat-3)"></i>3–4</span>
+      <span><i style="background:var(--heat-4)"></i>5+</span>
+      <span><i style="border:1px dashed var(--muted)"></i>omitted</span>
+      <span><i style="box-shadow:inset 0 0 0 2px var(--error)"></i>has a finding</span>
+    </div>
+    <label for="search" class="hint" style="display:block;margin:0 0 4px">Find a section by number or title</label>
+    <input id="search" class="search" type="search" placeholder="e.g. 96 or judges" autocomplete="off">
+    <div class="map" id="map" role="group" aria-label="Sections"></div>
+    <div class="detail" id="detail" aria-live="polite" hidden></div>
+  </section>
+
+  <footer>
+    Data: <code>lake exe songbidhan export</code> from
+    <a href="https://github.com/dhrupo/banglar-songbidhan">github.com/dhrupo/banglar-songbidhan</a>.
+    Court-ruling dates come from news reports; check them before you cite them.
+  </footer>
+</main>
+<script>
+(async () => {
+  const data = await (await fetch('data.json')).json();
+  const el = (tag, props = {}, ...children) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  };
+
+  const footnoteCount = data.articles.reduce((n, a) => n + a.history.length, 0);
+  const errorCount = data.findings.filter(f => f.severity === 'error').length;
+  document.getElementById('stat-articles').textContent = data.articles.length;
+  document.getElementById('stat-footnotes').textContent = footnoteCount;
+  document.getElementById('stat-amendments').textContent = data.amendments.length;
+  document.getElementById('stat-findings').textContent = data.findings.length;
+  document.getElementById('stat-findings-label').textContent = `findings (${errorCount} errors)`;
+
+  const maxTouches = Math.max(...data.amendments.map(a => a.touches.length));
+  const timeline = document.getElementById('timeline');
+  for (const a of data.amendments) {
+    const count = a.touches.length;
+    const bar = el('span', { className: count ? 'bar' : 'bar none' });
+    bar.style.width = count ? `${Math.max(2, count / maxTouches * 60)}%` : '24px';
+    const body = el('div', { className: 'body' },
+      el('p', { className: 'subject' }, a.subject),
+      el('div', { className: 'bar-row' }, bar, count ? `${count} section${count === 1 ? '' : 's'}` : 'no footnote left'));
+    if (a.court.status !== 'in-force') {
+      const label = a.court.status === 'struck-down' ? 'Struck down: ' : '';
+      body.append(el('div', { className: `court ${a.court.status}` }, label + a.court.note));
+    }
+    timeline.append(el('li', {}, el('span', { className: 'year' }, a.year), el('span', { className: 'word' }, a.word), body));
+  }
+
+  const flagged = new Set(data.findings.map(f => f.article));
+  const findingsBody = document.getElementById('findings');
+  const filters = document.getElementById('filters');
+  const severities = ['all', 'error', 'warning', 'info'];
+  const showFindings = severity => {
+    findingsBody.replaceChildren(...data.findings
+      .filter(f => severity === 'all' || f.severity === severity)
+      .map(f => {
+        const article = data.articles.find(a => a.number === f.article);
+        const cell = article
+          ? el('button', { type: 'button', className: 'link-button', onclick: () => select(article.number, true) }, f.article)
+          : f.article === '-' ? 'whole text' : f.article;
+        return el('tr', {},
+          el('td', {}, el('span', { className: `sev ${f.severity}` }, f.severity)),
+          el('td', {}, el('code', {}, f.check)),
+          el('td', {}, cell),
+          el('td', {}, f.message));
+      }));
+    filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.severity === severity));
+  };
+  for (const s of severities) {
+    const count = s === 'all' ? data.findings.length : data.findings.filter(f => f.severity === s).length;
+    filters.append(el('button', { type: 'button', onclick: () => showFindings(s) }, `${s} (${count})`));
+    filters.lastChild.dataset.severity = s;
+  }
+
+  const heatOf = n => n === 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 3 : 4;
+  const map = document.getElementById('map');
+  const detail = document.getElementById('detail');
+  const cells = new Map();
+  for (const a of data.articles) {
+    const cell = el('button', { type: 'button', title: `${a.number}: ${a.title}`, onclick: () => select(a.number, false) }, a.number);
+    cell.setAttribute('aria-label', `Article ${a.number}, ${a.title}, ${a.history.length} footnotes`);
+    cell.setAttribute('aria-pressed', 'false');
+    if (a.omitted) cell.classList.add('omitted'); else cell.dataset.heat = heatOf(a.history.length);
+    if (flagged.has(a.number)) cell.classList.add('flagged');
+    cells.set(a.number, cell);
+    map.append(cell);
+  }
+
+  function select(number, scroll) {
+    const a = data.articles.find(x => x.number === number);
+    cells.forEach((c, n) => c.setAttribute('aria-pressed', n === number));
+    const notes = data.findings.filter(f => f.article === number);
+    const history = a.history.length
+      ? el('ol', {}, ...a.history.map(h => el('li', {},
+          el('span', { className: 'when' }, h.amendment ? `${h.year}, ${h.amendment} Amendment: ` : 'Uncited: '), h.text)))
+      : el('p', {}, 'Unchanged since 1972: no amendment footnotes.');
+    detail.replaceChildren(
+      el('h3', {}, `Article ${a.number}: ${a.title}`),
+      el('a', { href: a.url, rel: 'noopener' }, 'Read it on bdlaws'),
+      ...notes.map(f => el('p', {}, el('span', { className: `sev ${f.severity}` }, f.severity), ' ', f.message)),
+      history);
+    detail.hidden = false;
+    if (scroll) detail.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  document.getElementById('search').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    for (const a of data.articles) {
+      cells.get(a.number).hidden = q !== '' && !a.number.toLowerCase().startsWith(q) && !a.title.toLowerCase().includes(q);
+    }
+  });
+
+  showFindings('all');
+})();
+</script>
+</body>
+</html>

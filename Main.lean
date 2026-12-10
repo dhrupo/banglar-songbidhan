@@ -3,7 +3,7 @@ import Songbidhan
 open Songbidhan
 
 def usage : String :=
-  "usage: songbidhan check | timeline | history <article> | find <words>"
+  "usage: songbidhan check | timeline | history <article> | find <words> | export"
 
 def runCheck : IO UInt32 := do
   for f in allFindings do IO.println f.render
@@ -19,6 +19,7 @@ def runFind (query : String) : IO UInt32 := do
 
 def main : List String → IO UInt32
   | ["check"] => runCheck
+  | ["export"] => do IO.println exportJson.pretty; return 0
   | ["timeline"] => do renderTimeline.forM IO.println; return 0
   | ["history", n] => match sectionFor? n with
     | some s => do (renderHistory s).forM IO.println; return 0
