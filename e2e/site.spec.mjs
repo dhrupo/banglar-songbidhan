@@ -1,57 +1,362 @@
 import { test, expect } from '@playwright/test';
 
+const SHOTS = 'evidence/shots';
+
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
+  await expect(page.locator('#findings tr')).toHaveCount(15);
 });
 
-test('summary shows the counts from the Lean export', async ({ page }) => {
-  await expect(page.locator('#stat-articles')).toHaveText('170');
-  await expect(page.locator('#stat-footnotes')).toHaveText('133');
-  await expect(page.locator('#stat-amendments')).toHaveText('17');
-  await expect(page.locator('#stat-findings')).toHaveText('15');
-  await expect(page.getByText('findings (4 errors)')).toBeVisible();
+test('page is Bangla and the summary shows the export counts in Bangla digits', async ({ page }) => {
+  await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
+  await expect(page.locator('#stat-articles')).toHaveText('১৭০');
+  await expect(page.locator('#stat-footnotes')).toHaveText('১৩৩');
+  await expect(page.locator('#stat-amendments')).toHaveText('১৭');
+  await expect(page.locator('#stat-findings')).toHaveText('১৫');
+  await expect(page.getByText('সমস্যা (৪টি ত্রুটি)')).toBeVisible();
 });
 
-test('timeline lists all 17 amendments with court status', async ({ page }) => {
-  await expect(page.locator('#timeline > li')).toHaveCount(17);
-  await expect(page.locator('#timeline .court.struck-down')).toHaveCount(3);
-  await expect(page.locator('#timeline .court.restored')).toContainText('20 Nov 2025');
+test('timeline has all 17 amendments with court status', async ({ page }) => {
+  const points = page.locator('#chart-timeline [data-amendment]');
+  await expect(points).toHaveCount(17);
+  await expect(page.locator('#chart-timeline [data-status="struck-down"]')).toHaveCount(3);
+  await expect(page.locator('#chart-timeline [data-status="restored"]')).toHaveCount(1);
+  await page.locator('#chart-timeline [data-amendment="13"]').click();
+  await expect(page.locator('#amendment-card')).toContainText('ত্রয়োদশ সংশোধন');
+  await expect(page.locator('#amendment-card')).toContainText('২০ নভেম্বর ২০২৫');
+});
+
+test('hovering a timeline point shows a tooltip and clicking opens that amendment', async ({ page }) => {
+  const seventh = page.locator('#chart-timeline [data-amendment="7"]');
+  await seventh.hover();
+  const tooltip = page.locator('#tooltip');
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText('সপ্তম সংশোধন');
+  await expect(tooltip).toContainText('১৯৮৬');
+  await seventh.click();
+  await expect(page.locator('#amendment-card')).toContainText('সপ্তম সংশোধন');
+  await expect(page.locator('#amendment-card')).toContainText('বাতিল');
+});
+
+test('keyboard: Enter on a timeline point opens its card, Esc closes the tooltip in one press', async ({ page }) => {
+  const fifteenth = page.locator('#chart-timeline [data-amendment="15"]');
+  await fifteenth.focus();
+  await expect(page.locator('#tooltip')).toContainText('পঞ্চদশ সংশোধন');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#tooltip')).toBeHidden();
+  await expect(fifteenth).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#amendment-card')).toContainText('পঞ্চদশ সংশোধন');
+  await expect(fifteenth).toBeFocused();
+});
+
+test('timeline runs from 1971 with one shaded band per government era', async ({ page }) => {
+  const chart = page.locator('#chart-timeline');
+  await expect(chart.locator('.tick', { hasText: /^১৯৭১$/ })).toHaveCount(1);
+  await expect(chart.locator('.tick', { hasText: /^১৯৭২$/ })).toHaveCount(0);
+  await expect(chart.locator('.era')).toHaveCount(15);
+  const eraList = page.locator('figure[data-chart="timeline"] .era-list li');
+  await expect(eraList).toHaveCount(15);
+  await expect(eraList.nth(5)).toContainText('অন্তর্বর্তী সরকার');
+  await expect(eraList.nth(5)).toContainText('৬ ডিসেম্বর ১৯৯০');
+  await expect(eraList.last()).toContainText('বিএনপি');
+  await expect(eraList.last()).toContainText('১৭ ফেব্রুয়ারি ২০২৬');
+  await expect(eraList.nth(13)).toHaveText('৫ আগস্ট ২০২৪ – ১৭ ফেব্রুয়ারি ২০২৬: অন্তর্বর্তী সরকার (শপথ ৮ আগস্ট ২০২৪)');
+  await expect(eraList.filter({ hasText: 'শপথ' })).toHaveCount(1);
+});
+
+test('timeline x-axis line reaches the end of the last era band', async ({ page }) => {
+  const chart = page.locator('#chart-timeline');
+  const axisEnd = Number(await chart.locator('line.axis').getAttribute('x2'));
+  const lastBand = chart.locator('.era rect').last();
+  const bandEnd = Number(await lastBand.getAttribute('x')) + Number(await lastBand.getAttribute('width'));
+  expect(axisEnd).toBeCloseTo(bandEnd, 1);
+});
+
+test('an amendment names its parliament, party and the parts it changed', async ({ page }) => {
+  const ninth = page.locator('#chart-timeline [data-amendment="9"]');
+  await ninth.hover();
+  await expect(page.locator('#tooltip')).toContainText('৪র্থ সংসদ · জাতীয় পার্টি');
+  await expect(page.locator('#tooltip')).toContainText('ভাগ ৭, ১১');
+  await ninth.click();
+  const card = page.locator('#amendment-card');
+  await expect(card).toContainText('৪র্থ সংসদ · জাতীয় পার্টি');
+  await expect(card).toContainText('ভাগ ৭: নির্বাচন — ১টি অনুচ্ছেদ');
+  await expect(card).toContainText('ভাগ ১১: বিবিধ — ১টি অনুচ্ছেদ');
+  const fifthRow = page.locator('figure[data-chart="timeline"] tbody tr').nth(4);
+  await expect(fifthRow).toContainText('২য় সংসদ');
+  await expect(fifthRow).toContainText('সামরিক শাসন');
+});
+
+test('clicking the eleventh amendment opens the eleventh, though the twelfth passed the same day', async ({ page }) => {
+  await page.locator('#chart-timeline').scrollIntoViewIfNeeded();
+  const dot = await page.locator('#chart-timeline [data-amendment="11"] .dot').boundingBox();
+  await page.mouse.click(dot.x + dot.width / 2, dot.y + dot.height / 2);
+  await expect(page.locator('#amendment-card h4')).toContainText('একাদশ সংশোধন');
+});
+
+for (const width of [375, 1440]) {
+  test(`era labels fit inside their band and never overlap at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('./');
+    await expect(page.locator('#chart-timeline .era')).toHaveCount(15);
+    const boxes = await page.locator('#chart-timeline .era').evaluateAll(eras => eras.map(era => {
+      const label = era.querySelector('.era-label');
+      return { band: era.querySelector('rect').getBoundingClientRect().toJSON(), label: label && label.getBoundingClientRect().toJSON() };
+    }));
+    const labelled = boxes.filter(box => box.label);
+    expect(labelled.length).toBeGreaterThanOrEqual(width > 1000 ? 8 : 1);
+    for (const { band, label } of labelled) {
+      expect(label.left).toBeGreaterThanOrEqual(band.left);
+      expect(label.right).toBeLessThanOrEqual(band.right);
+    }
+    for (let i = 1; i < labelled.length; i++) expect(labelled[i].label.left).toBeGreaterThanOrEqual(labelled[i - 1].label.right);
+  });
+}
+
+test('heatmap keeps the 11 amendments with footnotes, labelled with name and year, counts in the cells', async ({ page }) => {
+  const chart = page.locator('#chart-heatmap');
+  await expect(chart.locator('.row-label')).toHaveCount(11);
+  await expect(chart.locator('.row-label', { hasText: 'পঞ্চদশ · ২০১১' })).toHaveCount(1);
+  await expect(chart.locator('[data-amendment="5"]')).toHaveCount(0);
+  await expect(page.locator('#heatmap-silent')).toHaveText('পাদটীকা নেই: পঞ্চম, ষষ্ঠ, সপ্তম, দশম, একাদশ, ত্রয়োদশ');
+  await expect(chart.locator('[data-amendment="12"][data-part="4"] .cell-count')).toHaveText('৭');
+  await expect(chart.locator('[data-amendment="12"][data-part="5"] .cell-count')).toHaveText('৪');
+  await expect(chart.locator('[data-amendment="12"][data-part="1"] .cell-count')).toHaveCount(0);
+  await expect(chart.locator('.part-head', { hasText: 'আইনসভা' })).toHaveCount(1);
+});
+
+test('under 600px the heatmap scrolls inside its own box, not the page', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('./');
+  const chart = page.locator('#chart-heatmap');
+  await expect(chart.locator('.row-label')).toHaveCount(11);
+  const sizes = await chart.evaluate(node => ({ scroll: node.scrollWidth, client: node.clientWidth, overflow: getComputedStyle(node).overflowX }));
+  expect(sizes.scroll).toBeGreaterThan(sizes.client);
+  expect(sizes.overflow).toBe('auto');
+});
+
+test('decade bars and the amendment-by-part heatmap show values on hover', async ({ page }) => {
+  await expect(page.locator('#chart-decades [data-decade]')).toHaveCount(6);
+  await page.locator('#chart-decades [data-decade="1970"]').hover();
+  await expect(page.locator('#tooltip')).toContainText('১৯৭০-এর দশক');
+  await expect(page.locator('#tooltip')).toContainText('৫টি সংশোধন');
+  await page.locator('#chart-heatmap [data-amendment="12"][data-part="5"]').hover();
+  await expect(page.locator('#tooltip')).toContainText('দ্বাদশ সংশোধন');
+  await expect(page.locator('#tooltip')).toContainText('আইনসভা');
 });
 
 test('severity filter narrows the findings table', async ({ page }) => {
   const rows = page.locator('#findings tr');
-  await expect(rows).toHaveCount(15);
-  await page.getByRole('button', { name: 'error (4)' }).click();
+  await page.getByRole('button', { name: 'ত্রুটি (৪)', exact: true }).click();
   await expect(rows).toHaveCount(4);
-  await expect(page.getByRole('button', { name: 'error (4)' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'all (15)' }).click();
+  await expect(page.getByRole('button', { name: 'ত্রুটি (৪)', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'সব (১৫)', exact: true }).click();
   await expect(rows).toHaveCount(15);
 });
 
-test('picking a section shows its findings and amendment history', async ({ page }) => {
-  await page.getByRole('button', { name: /^Article 96,/ }).click();
+test('picking an article shows its Bangla text, findings and history', async ({ page }) => {
+  await page.getByRole('button', { name: /^অনুচ্ছেদ ৯৬,/ }).click();
   const detail = page.locator('#detail');
-  await expect(detail.getByRole('heading')).toHaveText(/^Article 96:/);
-  await expect(detail).toContainText('Sixteenth Amendment');
+  await expect(detail.getByRole('heading', { level: 3 })).toHaveText(/^অনুচ্ছেদ ৯৬: বিচারকদের পদের মেয়াদ/);
+  await expect(detail.locator('.article-text')).toContainText('৯৬');
+  await expect(detail).toContainText('ষোড়শ সংশোধন');
   await expect(detail.locator('.sev.error')).toBeVisible();
-  await expect(detail.getByRole('link', { name: 'Read it on bdlaws' })).toHaveAttribute('href', /section-\d+\.html$/);
+  await expect(detail.getByRole('link', { name: 'bdlaws-এ বাংলায় পড়ুন', exact: true })).toHaveAttribute('href', /act-957\/section-\d+\.html$/);
 });
 
-test('search hides sections that do not match', async ({ page }) => {
-  await page.getByLabel('Find a section by number or title').fill('judges');
+test('an article with no Bangla footnotes shows no stray null text', async ({ page }) => {
+  await page.getByRole('button', { name: /^অনুচ্ছেদ ৩,/ }).click();
+  const detail = page.locator('#detail');
+  await expect(detail.getByRole('heading', { level: 3 })).toHaveText(/^অনুচ্ছেদ ৩:/);
+  await expect(detail).toContainText('অষ্টম সংশোধন');
+  await expect(detail).not.toContainText('null');
+});
+
+test('search hides articles that do not match', async ({ page }) => {
+  const search = page.getByLabel('অনুচ্ছেদ খুঁজুন: নম্বর বা শিরোনাম');
+  await search.fill('বিচারক');
   const visible = page.locator('#map button:visible');
-  await expect(visible.first()).toBeVisible();
-  expect(await visible.count()).toBeLessThan(170);
-  await page.getByLabel('Find a section by number or title').fill('');
+  await expect(visible).toHaveCount(5);
+  await search.fill('৯৬');
+  await expect(visible).toHaveCount(1);
+  await search.fill('বিচারকদের পদের মেয়াদ');
+  await expect(visible).toHaveCount(1);
+  await search.fill('96');
+  await expect(visible).toHaveCount(1);
+  await search.fill('৪৭ক');
+  await expect(visible).toHaveCount(1);
+  await search.fill('');
   await expect(visible).toHaveCount(170);
 });
 
-test('page has no console errors', async ({ page }) => {
+for (const file of ['data.json', 'analysis.json', 'bn.json']) {
+  test(`a failed load of ${file} shows an error instead of an empty page`, async ({ page }) => {
+    await page.route(`**/${file}`, route => route.fulfill({ status: 500, body: 'error' }));
+    await page.goto('./');
+    await expect(page.getByRole('alert')).toContainText('তথ্য আনা যায়নি');
+    await expect(page.locator('#stat-articles')).toHaveText('–');
+  });
+}
+
+test('an arc between two articles opens the first article', async ({ page }) => {
+  await expect(page.locator('#chart-arcs [data-pair]')).toHaveCount(36);
+  const arc = page.locator('#chart-arcs [data-pair="125-152"]');
+  await arc.focus();
+  await expect(page.locator('#tooltip')).toContainText('৩টি সংশোধনে একসঙ্গে');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#detail').getByRole('heading', { level: 3 })).toHaveText(/^অনুচ্ছেদ ১২৫:/);
+});
+
+test('future part shows the projection band, labelled as a trend', async ({ page }) => {
+  const chart = page.locator('#chart-projection');
+  await expect(chart.locator('.band')).toHaveCount(2);
+  await expect(chart.getByText('এই ধারা চললে').first()).toBeVisible();
+  await expect(page.locator('#chance-all')).toHaveText('৯৬%');
+  await expect(page.locator('#chance-recent')).toHaveText('৭৪%');
+  await expect(page.locator('#recurrence [data-article]')).toHaveCount(17);
+  await expect(page.locator('#gini')).toHaveText('০.৫৬');
+});
+
+test('projection headline runs low to high even when the recent chance is the higher one', async ({ page }) => {
+  await page.route('**/analysis.json', async route => {
+    const analysis = await (await route.fetch()).json();
+    analysis.projection.recent.chance_at_least_one = 0.98;
+    await route.fulfill({ json: analysis });
+  });
+  await page.reload();
+  await expect(page.locator('#projection-title')).toContainText('৯৬%–৯৮%');
+});
+
+test('method part states the sample size and every chart says measured or estimated', async ({ page }) => {
+  await expect(page.locator('#method')).toContainText('n = ১৭');
+  const captions = page.locator('figure[data-chart] figcaption .kind');
+  expect(await captions.count()).toBeGreaterThanOrEqual(7);
+  for (const text of await captions.allTextContents()) expect(['মাপা', 'অনুমান']).toContain(text.trim());
+  await expect(page.locator('#chart-projection').locator('xpath=ancestor::figure').locator('.kind')).toHaveText('অনুমান');
+});
+
+test('projection year slider has a value before any interaction, and table views are keyboard reachable', async ({ page }) => {
+  const slider = page.getByRole('slider', { name: 'বছর বেছে নিন', exact: true });
+  await expect(slider).toHaveAttribute('aria-valuenow', '2026');
+  await expect(slider).toHaveAttribute('aria-valuetext', /১৭টি সংশোধন/);
+  await slider.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(slider).toHaveAttribute('aria-valuenow', '2027');
+  await expect(page.locator('#tooltip')).toContainText('এই ধারা চললে');
+  await expect(page.locator('.table-view .table-wrap[tabindex="0"]')).toHaveCount(await page.locator('.table-view').count());
+});
+
+test('every chart has a table view', async ({ page }) => {
+  const figures = page.locator('figure[data-chart]');
+  const count = await figures.count();
+  expect(count).toBeGreaterThanOrEqual(7);
+  for (let i = 0; i < count; i++) await expect(figures.nth(i).locator('details.table-view table')).toHaveCount(1);
+});
+
+test('the page uses plain words: none of the retired ones, and the table toggle reads টেবিলে দেখুন', async ({ page }) => {
+  const retired = ['সারণি', 'ছাঁকুন', 'নিবর্তনমূলক', 'গাঢ় রং', 'অসংগতি', 'পুনর্বহাল', 'প্রত্যাবর্তন', 'কেন্দ্রীভবন', 'আস্থা-ব্যবধান', 'অপঠিত', 'অস্তিত্বহীন']
+    .map(word => word.normalize('NFC'));
+  const text = await page.evaluate(() => [document.body.textContent,
+    ...[...document.querySelectorAll('[aria-label]')].map(node => node.getAttribute('aria-label'))].join(' ').normalize('NFC'));
+  expect(retired.filter(word => text.includes(word))).toEqual([]);
+  const toggles = await page.locator('details.table-view > summary').allTextContents();
+  expect(new Set(toggles)).toEqual(new Set(['টেবিলে দেখুন']));
+});
+
+test('no English UI words outside quotes from the source', async ({ page }) => {
+  const text = await page.evaluate(() => {
+    const clone = document.body.cloneNode(true);
+    clone.querySelectorAll('[lang="en"], code, script, style').forEach(node => node.remove());
+    return clone.innerText;
+  });
+  const words = [...new Set(text.match(/[A-Za-z]{2,}/g) || [])];
+  expect(words.filter(w => !['bdlaws', 'Lean', 'GitHub'].includes(w))).toEqual([]);
+});
+
+for (const [width, height] of [[375, 812], [375, 667], [601, 900], [720, 900]]) {
+  test(`every findings cell is fully visible, not clipped by its box, at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    await expect(page.locator('#findings tr')).toHaveCount(15);
+    const clipped = await page.locator('#findings td').evaluateAll(cells => cells.filter(cell => {
+      const box = cell.getBoundingClientRect();
+      const visible = cell.closest('.table-wrap').getBoundingClientRect();
+      return box.left < Math.max(0, visible.left) - 0.5 || box.right > Math.min(window.innerWidth, visible.right) + 0.5;
+    }).length);
+    expect(clipped).toBe(0);
+  });
+}
+
+test('every chart box spaces its parts evenly: title, chart, legend, caption, table toggle', async ({ page }) => {
+  const gaps = await page.locator('figure[data-chart]').evaluateAll(figures => figures.map(figure => {
+    const parts = [...figure.children].filter(child => child.getClientRects().length).map(child => child.getBoundingClientRect());
+    return parts.slice(1).map((box, i) => Math.round(box.top - parts[i].bottom));
+  }));
+  expect([...new Set(gaps.flat())]).toEqual([14]);
+});
+
+test('on a phone each finding is a card that names its fields', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('./');
+  const firstRow = page.locator('#findings tr').first();
+  await expect(firstRow).toHaveCSS('display', 'block');
+  const labels = await firstRow.locator('td').evaluateAll(cells => cells.map(cell => getComputedStyle(cell, '::before').content));
+  expect(labels).toEqual(['"গুরুত্ব"', '"যাচাই"', '"অনুচ্ছেদ"', '"কী ভুল"']);
+});
+
+for (const [width, height] of [[1440, 900], [1366, 768], [375, 812], [375, 667], [601, 900], [720, 900], [320, 568]]) {
+  test(`no sideways scroll at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    await expect(page.locator('#findings tr')).toHaveCount(15);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
+test('page has no console errors; full-page shots in light and dark', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.reload();
   await expect(page.locator('#findings tr')).toHaveCount(15);
-  await page.screenshot({ path: 'evidence/shots/site-full.png', fullPage: true });
+  await page.screenshot({ path: `${SHOTS}/site-light.png`, fullPage: true });
+  await page.getByRole('button', { name: 'ডার্ক মোড', exact: true }).click();
+  await page.screenshot({ path: `${SHOTS}/site-dark.png`, fullPage: true });
   expect(errors).toEqual([]);
+});
+
+const pageBackground = page => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+const expectThemeIcon = async (toggle, shown, hidden) => {
+  await expect(toggle.locator(`svg[data-icon="${shown}"]`)).toBeVisible();
+  await expect(toggle.locator(`svg[data-icon="${hidden}"]`)).toBeHidden();
+};
+
+test('theme switch turns the page dark and back, and remembers the choice', async ({ page }) => {
+  const toggle = page.getByRole('button', { name: 'ডার্ক মোড', exact: true });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expectThemeIcon(toggle, 'moon', 'sun');
+  const light = await pageBackground(page);
+  await toggle.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expectThemeIcon(toggle, 'sun', 'moon');
+  expect(await pageBackground(page)).not.toBe(light);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expectThemeIcon(toggle, 'sun', 'moon');
+  await toggle.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expectThemeIcon(toggle, 'moon', 'sun');
+  expect(await pageBackground(page)).toBe(light);
+});
+
+test('theme follows the system setting until the reader picks one', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('./');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: 'ডার্ক মোড', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });

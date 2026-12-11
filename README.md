@@ -57,13 +57,25 @@ cases prove that the checks that find nothing today (`dead-reference`, `stale-te
 
 ## Website
 
-`docs/` is a GitHub Pages site that shows the timeline, the findings and every article's history. It reads
-`docs/data.json`, which comes from the checker itself:
+`docs/` is a GitHub Pages site, written in Bangla, in three parts: the amendment history, the published text and
+its findings, and where the numbers point if the past rate holds. The charts are plain SVG (`docs/charts.js`), with
+no build step. The page reads three files:
+
+- `docs/data.json` comes from the checker itself.
+- `docs/bn.json` holds the official Bangla text of each article, from bdlaws act-957.
+- `docs/analysis.json` holds the analysis: decade counts, gaps, an exact Poisson projection, Gini/Lorenz
+  concentration, recurrence, co-change pairs and court-ruling delays.
 
 ```sh
 lake exe songbidhan export > docs/data.json
+scripts/fetch_bn.sh                  # writes data/constitution-bn.json from bdlaws act-957
+python3 scripts/analyze.py           # writes docs/analysis.json and docs/bn.json
+python3 -m unittest discover -s scripts -p 'test_*.py'
 npm install && npx playwright test   # serves docs/ and checks the page
 ```
+
+The forecast is a trend, not a prediction about politics: it assumes the past rate of amendment holds, and shows a
+95% range because 17 amendments is a small sample.
 
 ## Use it
 
