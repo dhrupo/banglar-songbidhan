@@ -26,7 +26,12 @@ def block(page: str, css_class: str) -> str:
 
 
 # Omitted entries carry no number in their text; bdlaws' index page names them.
-OMITTED_LABELS = {"24608": "58A", "41507": "58B-58E", "34344": "117A"}
+OMITTED_LABELS = {
+    "24608": "58A", "41507": "58B-58E", "34344": "117A",
+    "30033": "58A", "30039": "58B-58E", "35083": "117A",
+}
+BANGLA_TO_LATIN = str.maketrans("০১২৩৪৫৬৭৮৯কখগঘঙ", "0123456789ABCDE")
+ARTICLE_NUMBER = re.compile(r"(?:\[\^[^\]]*\])*\[?\s*([0-9০-৯]+[A-Zক-ঙ]*)\s*[.৷।]")
 
 
 def parse_section(page_id: str, page: str) -> dict:
@@ -37,10 +42,10 @@ def parse_section(page_id: str, page: str) -> dict:
     notes = []
     for mark, note in re.findall(r"<li class='footnoteList'><h6[^>]*>\s*<sup[^>]*>(.*?)</sup>\s*</h6>(.*?)</li>", page, re.S):
         notes.append({"mark": clean(mark), "text": clean(note)})
-    number = re.match(r"(?:\[\^[^\]]*\])*\[?\s*([0-9]+[A-Z]*)\.", body)
+    number = ARTICLE_NUMBER.match(body)
     return {
         "page": page_id,
-        "number": number.group(1) if number else OMITTED_LABELS.get(page_id, ""),
+        "number": number.group(1).translate(BANGLA_TO_LATIN) if number else OMITTED_LABELS.get(page_id, ""),
         "title": title,
         "text": body,
         "footnotes": notes,
