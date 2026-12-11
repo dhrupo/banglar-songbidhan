@@ -1,256 +1,803 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Banglar Songbidhan: the Bangladesh Constitution, checked</title>
-<meta name="description" content="Amendment history and published-text errors in the Bangladesh Constitution on bdlaws, found by a Lean 4 checker.">
+<title>বাংলার সংবিধান: ১৭টি সংশোধনের গল্প, আজকের পাঠ ও সামনের ধারা</title>
+<meta name="description" content="বাংলাদেশের সংবিধান কীভাবে বদলেছে, bdlaws-এর প্রকাশিত পাঠে কী ভুল আছে, আর অতীতের হার থেকে সামনের ধারা।">
+<script>
+  let savedTheme = null;
+  try { savedTheme = localStorage.getItem('songbidhan-theme'); } catch (error) {}
+  document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap">
 <style>
   :root {
-    color-scheme: light dark;
-    --ink: #1c1c1e; --muted: #5d6066; --line: #e2e2e5; --paper: #fbfaf7; --card: #ffffff;
-    --accent: #0b6e4f; --accent-soft: #e3f1eb;
+    color-scheme: light;
+    --page: #f3f6f4; --surface: #ffffff; --ink: #1b1d1c; --ink-soft: #3a3f3c; --muted: #5c615e;
+    --line: #dde3df; --grid: #e9edea;
+    --brand: #006a4e; --brand-red: #c8102e;
+    --s1: #00875a; --s2: #2563eb; --s3: #b86e00; --critical: #c62828;
     --error: #b3261e; --error-bg: #fbeaea; --warning: #8a5a00; --warning-bg: #fff3d6; --info: #2f5aa8; --info-bg: #e8eefa;
-    --heat-0: #eeeeea; --heat-1: #cfe6da; --heat-2: #8fc7aa; --heat-3: #4f9f7a; --heat-4: #0b6e4f;
+    --heat-0: #e8ece9; --heat-1: #cfe6da; --heat-2: #8fc7aa; --heat-3: #3f9a72; --heat-4: #0b6e4f;
+    --serif: "Noto Serif Bengali", "Noto Sans Bengali", serif;
+    --sans: "Noto Sans Bengali", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --ink: #ececec; --muted: #a2a5ab; --line: #34363b; --paper: #141517; --card: #1c1e21;
-      --accent: #5fc79a; --accent-soft: #17302a;
-      --error: #ff8a80; --error-bg: #3a1e1e; --warning: #f3c26a; --warning-bg: #3a2f17; --info: #8fb0ff; --info-bg: #1e2638;
-      --heat-0: #26282c; --heat-1: #1d3a2f; --heat-2: #24604a; --heat-3: #2f8a66; --heat-4: #5fc79a;
-    }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #111312; --surface: #1a1c1b; --ink: #ecece8; --ink-soft: #c9ccc9; --muted: #a4aaa6;
+    --line: #2e3230; --grid: #2a2e2c;
+    --brand: #4cc493; --brand-red: #ff6b7a;
+    --s1: #2fae7f; --s2: #5b8ff5; --s3: #d18b1f; --critical: #ef6b6b;
+    --error: #ff8a80; --error-bg: #3a1e1e; --warning: #f3c26a; --warning-bg: #3a2f17; --info: #8fb0ff; --info-bg: #1e2638;
+    --heat-0: #242725; --heat-1: #1d3a2f; --heat-2: #24604a; --heat-3: #3a9c74; --heat-4: #5fc79a;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--paper); color: var(--ink);
-    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-  main { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; }
-  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; }
-  h2 { font-size: 1.35rem; margin: 56px 0 6px; }
-  p.lead { color: var(--muted); margin: 0; max-width: 62ch; }
-  .hint { color: var(--muted); font-size: .92rem; margin: 0 0 16px; }
-  a { color: var(--accent); }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .load-error { margin: 24px 0 0; padding: 12px 16px; border-radius: 10px; background: var(--error-bg); color: var(--error); font-weight: 600; }
+  html { scroll-padding-top: 64px; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.7 var(--sans); }
+  a { color: var(--brand); }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .skip { position: absolute; left: -999px; }
+  .skip:focus { left: 12px; top: 12px; z-index: 50; background: var(--surface); padding: 6px 12px; }
 
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 28px 0 0; padding: 0; list-style: none; }
-  .stats li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .stats strong { display: block; font-size: 1.8rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .stats span { color: var(--muted); font-size: .9rem; }
+  .topbar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--page) 92%, transparent);
+    backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  .topbar-inner { max-width: 1040px; margin: 0 auto; padding: 8px 20px; display: flex; gap: 6px 20px; align-items: center; flex-wrap: wrap; }
+  .brand { font: 700 1.05rem/1 var(--serif); color: var(--ink); text-decoration: none; margin-right: auto; }
+  .brand::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--brand-red);
+    box-shadow: 0 0 0 3px var(--brand); margin-right: 10px; vertical-align: 1px; }
+  .topbar nav { display: flex; gap: 4px 16px; flex-wrap: wrap; font-size: .95rem; }
+  .topbar nav a { color: var(--ink-soft); text-decoration: none; padding: 6px 0; }
+  .topbar nav a:hover { color: var(--brand); }
+  .theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0;
+    border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .theme-toggle[aria-pressed="true"] { border-color: var(--brand); }
+  .theme-toggle[aria-pressed="true"] [data-icon="moon"], .theme-toggle[aria-pressed="false"] [data-icon="sun"] { display: none; }
 
-  .timeline { list-style: none; padding: 0; margin: 0; }
-  .timeline li { display: grid; grid-template-columns: 52px 112px 1fr; gap: 12px; align-items: start;
-    padding: 10px 0; border-bottom: 1px solid var(--line); }
-  .timeline .year { font-variant-numeric: tabular-nums; color: var(--muted); }
-  .timeline .word { font-weight: 600; }
-  .timeline .subject { margin: 0 0 6px; }
-  .bar-row { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); }
-  .bar { height: 10px; border-radius: 999px; background: var(--accent); min-width: 2px; }
-  .bar.none { background: var(--line); }
-  .court { font-size: .85rem; margin-top: 6px; padding: 4px 10px; border-radius: 6px; display: inline-block; }
-  .court.struck-down { background: var(--error-bg); color: var(--error); }
-  .court.restored { background: var(--warning-bg); color: var(--warning); }
+  main { max-width: 1040px; margin: 0 auto; padding: 0 20px 96px; }
+  .hero { padding: 56px 0 8px; }
+  .kicker { color: var(--brand); font-weight: 600; letter-spacing: .02em; margin: 0 0 8px; }
+  h1 { font: 700 clamp(2rem, 5vw, 3.1rem)/1.25 var(--serif); margin: 0 0 16px; max-width: 22ch; text-wrap: balance; }
+  .lead { color: var(--ink-soft); font-size: 1.1rem; max-width: 62ch; margin: 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 32px 0 0; padding: 0; list-style: none; }
+  .stats li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .stats strong { display: block; font-size: 2rem; line-height: 1.2; font-weight: 700; }
+  .stats span { color: var(--muted); font-size: .92rem; }
 
-  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-  .filters button { font: inherit; font-size: .9rem; padding: 6px 14px; min-height: 36px; border-radius: 999px; cursor: pointer;
-    background: var(--card); color: var(--ink); border: 1px solid var(--line); }
-  .filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
-  table { width: 100%; border-collapse: collapse; font-size: .93rem; }
-  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  tr:last-child td { border-bottom: 0; }
-  th { color: var(--muted); font-weight: 600; font-size: .82rem; }
-  .sev { font-size: .78rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .part { padding-top: 72px; }
+  .part-label { display: inline-block; font-weight: 600; font-size: .9rem; color: var(--surface); background: var(--brand);
+    border-radius: 999px; padding: 2px 12px; margin: 0 0 12px; }
+  h2 { font: 700 clamp(1.6rem, 3.4vw, 2.2rem)/1.3 var(--serif); margin: 0 0 8px; text-wrap: balance; }
+  .part-intro { color: var(--ink-soft); max-width: 64ch; margin: 0 0 8px; }
+  h3 { font: 700 1.3rem/1.4 var(--serif); margin: 0 0 6px; text-wrap: balance; }
+  h4 { font-size: 1rem; margin: 18px 0 6px; }
+
+  figure, .block { margin: 28px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; }
+  figure[data-chart] > * { margin-top: 0; margin-bottom: 0; }
+  figure[data-chart] > * + * { margin-top: 14px; }
+  .chart { margin: 14px 0 6px; min-height: 120px; }
+  .chart svg { display: block; overflow: visible; }
+  figcaption { color: var(--ink-soft); font-size: .95rem; max-width: 70ch; }
+  .kind { display: inline-block; font-size: .8rem; font-weight: 600; border-radius: 6px; padding: 0 8px; margin-right: 8px; border: 1px solid var(--line); color: var(--ink); }
+  .kind.estimate { border-style: dashed; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .88rem; color: var(--muted); margin: 10px 0 0; padding: 0; list-style: none; }
+  .legend svg { vertical-align: -2px; margin-right: 6px; }
+  .table-view { margin-top: 12px; font-size: .92rem; }
+  .table-view summary { cursor: pointer; color: var(--brand); width: max-content; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .grid { stroke: var(--grid); stroke-width: 1; }
+  .axis { stroke: var(--line); stroke-width: 1; }
+  .tick { fill: var(--muted); font-size: 12px; font-family: var(--sans); }
+  .era-odd rect { fill: var(--grid); opacity: .55; }
+  .era-even rect { fill: transparent; }
+  .era-label { fill: var(--muted); font-size: 11px; font-family: var(--sans); }
+  .part-list, .era-list { margin: 8px 0 0; padding-left: 20px; }
+  .era-list { font-size: .88rem; color: var(--ink-soft); }
+  .row-label { fill: var(--ink-soft); }
+  #chart-heatmap { overflow-x: auto; }
+  .cell-count { font-size: 12px; font-weight: 600; font-family: var(--sans); fill: var(--ink); pointer-events: none; }
+  .cell-count.on-heat-3, .cell-count.on-heat-4 { fill: #fff; }
+  [data-theme="dark"] .cell-count.on-heat-3, [data-theme="dark"] .cell-count.on-heat-4 { fill: #10261d; }
+  .value, .direct-label { fill: var(--ink); font-size: 12px; font-weight: 600; font-family: var(--sans); }
+  .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .line.ink { stroke: var(--ink-soft); }
+  .line.s1, .arc { stroke: var(--s1); }
+  .line.s2 { stroke: var(--s2); }
+  .line.dashed { stroke-dasharray: 6 4; }
+  .band.s1 { fill: var(--s1); opacity: .14; }
+  .band.s2 { fill: var(--s2); opacity: .14; }
+  .wash { fill: var(--s1); opacity: .1; }
+  .reference { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .reference-label { fill: var(--muted); font-size: 12px; font-family: var(--sans); }
+  .crosshair { stroke: var(--muted); stroke-width: 1; }
+  .overlay { fill: transparent; cursor: crosshair; }
+  .overlay:focus { outline: none; }
+  .overlay:focus-visible { stroke: var(--brand); stroke-width: 2; }
+  .hit { fill: transparent; }
+  .hit-line { fill: none; stroke: transparent; stroke-width: 12; }
+  .mark { cursor: pointer; outline: none; }
+  .mark[role="img"] { cursor: default; }
+  .dot { stroke: var(--surface); stroke-width: 2; }
+  .dot.s1, .status-in-force .dot { fill: var(--s1); }
+  .status-struck-down .dot { fill: var(--surface); stroke: var(--critical); stroke-width: 2.5; }
+  .status-restored .dot { fill: var(--s3); }
+  .mark:hover .dot, .mark:focus-visible .dot { stroke: var(--ink); stroke-width: 2.5; }
+  .bar { fill: var(--s1); }
+  .mark:hover .bar, .mark:focus-visible .bar { fill: var(--brand); }
+  .mark:focus-visible .hit { stroke: var(--brand); stroke-width: 2; }
+  .arc { fill: none; stroke-width: 1.5; opacity: .8; }
+  .arc.weight-3 { stroke: var(--s2); stroke-width: 3; opacity: 1; }
+  .mark:hover .arc, .mark:focus-visible .arc { stroke: var(--ink); opacity: 1; stroke-width: 3; }
+  .node { fill: var(--ink-soft); stroke: var(--surface); stroke-width: 2; }
+  .cell.heat-0 { fill: var(--heat-0); } .cell.heat-1 { fill: var(--heat-1); } .cell.heat-2 { fill: var(--heat-2); }
+  .cell.heat-3 { fill: var(--heat-3); } .cell.heat-4 { fill: var(--heat-4); }
+  .mark:hover .cell, .mark:focus-visible .cell { stroke: var(--ink); stroke-width: 2; }
+
+  #tooltip { position: absolute; z-index: 100; max-width: 300px; pointer-events: none; background: var(--ink); color: var(--page);
+    border-radius: 8px; padding: 8px 12px; font-size: .88rem; line-height: 1.5; box-shadow: 0 6px 20px rgb(0 0 0 / .18); }
+  .tip-value { font-weight: 700; font-size: 1rem; }
+  .tip-line { opacity: .85; }
+
+  .card { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .card h4 { margin: 0 0 4px; font-size: 1.1rem; }
+  .card > :last-child { margin-bottom: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+  .chip { font: inherit; font-size: .88rem; padding: 4px 10px; min-height: 32px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--page); color: var(--ink); cursor: pointer; }
+  .chip:hover { border-color: var(--brand); }
+  .status { display: inline-block; font-size: .85rem; font-weight: 600; border-radius: 6px; padding: 1px 8px; }
+  .status::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .status.in-force::before { background: var(--s1); }
+  .status.struck-down::before { background: transparent; box-shadow: inset 0 0 0 2px var(--critical); }
+  .status.restored::before { background: var(--s3); border-radius: 1px; transform: rotate(45deg); }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .filters button { font: inherit; font-size: .9rem; min-height: 36px; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--page); color: var(--ink); cursor: pointer; }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+  .sev { font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
   .sev.error { background: var(--error-bg); color: var(--error); }
   .sev.warning { background: var(--warning-bg); color: var(--warning); }
   .sev.info { background: var(--info-bg); color: var(--info); }
-  .link-button { font: inherit; color: var(--accent); background: none; border: 0; padding: 4px 0; cursor: pointer; text-decoration: underline; }
-  td code, td:nth-child(3) { white-space: nowrap; }
-  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .88em; }
+  .link-button { font: inherit; color: var(--brand); background: none; border: 0; padding: 2px 0; cursor: pointer; text-decoration: underline; }
 
-  .map { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; }
-  .map button { font: inherit; font-size: .78rem; font-variant-numeric: tabular-nums; min-height: 40px; padding: 4px 2px;
-    border: 1px solid transparent; border-radius: 6px; cursor: pointer; color: var(--ink); background: var(--heat-0); }
+  .bars { list-style: none; padding: 0; margin: 14px 0 6px; display: grid; gap: 6px; }
+  .bar-row { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: 12px; align-items: center; width: 100%;
+    font: inherit; text-align: left; background: none; border: 0; padding: 4px 6px; border-radius: 8px; color: var(--ink); }
+  button.bar-row { cursor: pointer; }
+  button.bar-row:hover { background: var(--page); }
+  .bar-label { font-size: .92rem; overflow-wrap: anywhere; }
+  .bar-label small { display: block; color: var(--muted); font-size: .82rem; }
+  .bar-track { display: flex; align-items: center; gap: 8px; font-size: .88rem; font-weight: 600; }
+  .bar-fill { height: 14px; border-radius: 0 4px 4px 0; background: var(--s1); min-width: 3px; }
+  .bar-fill.struck-down { background: var(--critical); }
+  .bar-fill.restored { background: var(--s3); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0 0; }
+  .tile { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--page); }
+  .tile strong { display: block; font-size: 2.6rem; line-height: 1.15; font-weight: 700; }
+  .tile span { color: var(--ink-soft); font-size: .92rem; }
+  .split { display: grid; gap: 16px; align-items: center; }
+  @media (min-width: 720px) { .split { grid-template-columns: minmax(0, 380px) 1fr; } }
+  .callout { border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--line)); background: color-mix(in srgb, var(--brand) 7%, var(--surface));
+    border-radius: 12px; padding: 12px 18px; margin: 16px 0 0; max-width: 72ch; }
+
+  .map-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .85rem; color: var(--muted); margin: 10px 0 12px; }
+  .map-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+  .search-label { display: block; font-size: .92rem; color: var(--muted); margin: 0 0 4px; }
+  .search { width: 100%; max-width: 380px; font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--page); color: var(--ink); margin: 0 0 12px; }
+  .map { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 4px; }
+  .map button { font: inherit; font-size: .8rem; min-height: 40px; padding: 4px 2px; border: 1px solid transparent; border-radius: 6px;
+    cursor: pointer; color: var(--ink); background: var(--heat-0); }
   .map button.omitted { background: transparent; border: 1px dashed var(--muted); color: var(--muted); }
   .map button[data-heat="1"] { background: var(--heat-1); }
   .map button[data-heat="2"] { background: var(--heat-2); }
-  .map button[data-heat="3"] { background: var(--heat-3); color: #fff; }
+  .map button[data-heat="3"] { background: var(--heat-3); color: #0d1f17; }
   .map button[data-heat="4"] { background: var(--heat-4); color: #fff; }
-  @media (prefers-color-scheme: dark) { .map button[data-heat="4"] { color: #10261d; } }
+  [data-theme="dark"] .map button[data-heat="4"] { color: #10261d; }
   .map button.flagged { box-shadow: inset 0 0 0 2px var(--error); }
   .map button[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: .85rem; color: var(--muted); margin: 0 0 12px; }
-  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
-  .search { width: 100%; max-width: 360px; font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line);
-    background: var(--card); color: var(--ink); margin: 0 0 12px; }
-  .detail { margin-top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; }
-  .detail h3 { margin: 0 0 4px; font-size: 1.1rem; }
-  .detail ol { padding-left: 20px; margin: 12px 0 0; }
-  .detail li { margin: 0 0 10px; }
-  .detail .when { font-weight: 600; }
-  footer { margin-top: 64px; color: var(--muted); font-size: .88rem; }
-  @media (max-width: 560px) {
-    .timeline li { grid-template-columns: 44px 1fr; }
-    .timeline .word { grid-column: 2; }
-    .timeline .body { grid-column: 1 / -1; }
+  .detail { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .detail h3 { margin-bottom: 4px; }
+  .detail .links { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .92rem; }
+  .article-text { background: var(--page); border-radius: 10px; padding: 12px 16px; margin: 12px 0 0; }
+  .article-text p { margin: 0 0 8px; }
+  .detail ol { padding-left: 22px; margin: 8px 0 0; }
+  .detail li { margin: 0 0 8px; }
+  .detail details { font-size: .88rem; color: var(--muted); }
+  .muted { color: var(--muted); }
+
+  .method ol { padding-left: 22px; max-width: 72ch; }
+  .method li { margin: 0 0 10px; }
+  footer { margin-top: 64px; color: var(--muted); font-size: .9rem; max-width: 72ch; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .86em; }
+
+  @media (min-width: 601px) { .findings-table td:nth-child(2) { white-space: nowrap; } }
+  @media (max-width: 600px) {
+    body { font-size: 16px; }
+    .findings-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .findings-table, .findings-table tbody, .findings-table tr { display: block; }
+    .findings-table tr { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 0 0 10px; }
+    .findings-table td { display: block; position: relative; border: 0; padding: 4px 0 4px 6em; overflow-wrap: anywhere; }
+    .findings-table td::before { content: attr(data-label); position: absolute; left: 0; top: 5px; color: var(--muted); font-size: .85rem; }
+    main { padding: 0 14px 72px; }
+    figure, .block { padding: 16px 14px; border-radius: 12px; }
+    .bar-row { grid-template-columns: 1fr; gap: 2px; }
+    .topbar-inner { padding: 8px 14px; }
   }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Banglar Songbidhan</h1>
-    <p class="lead">The Constitution of the People's Republic of Bangladesh, as published on
-      <a id="source-link" href="https://bdlaws.minlaw.gov.bd/act-367.html">bdlaws</a>, read by a Lean 4 checker.
-      It follows each amendment footnote and lists the mistakes in the published text.</p>
-    <ul class="stats" aria-label="Summary">
-      <li><strong id="stat-articles">–</strong><span>sections on bdlaws</span></li>
-      <li><strong id="stat-footnotes">–</strong><span>amendment footnotes</span></li>
-      <li><strong id="stat-amendments">–</strong><span>amendments, 1973–2018</span></li>
-      <li><strong id="stat-findings">–</strong><span id="stat-findings-label">findings</span></li>
+<a class="skip" href="#main">মূল লেখায় যান</a>
+<div class="topbar"><div class="topbar-inner">
+  <a class="brand" href="#top">বাংলার সংবিধান</a>
+  <nav aria-label="পর্ব">
+    <a href="#past">অতীত</a><a href="#present">বর্তমান</a><a href="#future">ভবিষ্যৎ</a><a href="#method">পদ্ধতি</a>
+  </nav>
+  <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="ডার্ক মোড" title="ডার্ক মোড">
+    <svg data-icon="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg data-icon="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+</div></div>
+<main id="main">
+  <header class="hero" id="top">
+    <p class="kicker">গণপ্রজাতন্ত্রী বাংলাদেশের সংবিধান, কম্পিউটারে যাচাই করা</p>
+    <h1>সংবিধান কীভাবে বদলেছে, আজ কী লেখা আছে, সামনে কোন দিকে</h1>
+    <p class="lead">১৯৭২ সালের সংবিধানের প্রতিটি সংশোধন bdlaws-এ পাদটীকা হয়ে আছে। একটি Lean যাচাইকারী সেই পাদটীকা পড়ে
+      সংশোধনের সময়রেখা বানায় আর প্রকাশিত পাঠের ভুল খোঁজে। নিচের প্রতিটি চার্টে চাপুন বা কি-বোর্ডে ঘুরে দেখুন।</p>
+    <ul class="stats" aria-label="এক নজরে">
+      <li><strong id="stat-articles">–</strong><span>অনুচ্ছেদ, bdlaws-এ</span></li>
+      <li><strong id="stat-footnotes">–</strong><span>সংশোধনী পাদটীকা</span></li>
+      <li><strong id="stat-amendments">–</strong><span id="stat-amendments-label">সংশোধন</span></li>
+      <li><strong id="stat-findings">–</strong><span id="stat-findings-label">সমস্যা</span></li>
     </ul>
   </header>
 
-  <section aria-labelledby="timeline-title">
-    <h2 id="timeline-title">Amendments</h2>
-    <p class="hint">Bar length = how many sections still carry a footnote for that amendment. A grey bar means no footnote is left.</p>
-    <ol class="timeline" id="timeline"></ol>
+  <section class="part" id="past" aria-labelledby="past-title">
+    <p class="part-label">পর্ব ১</p>
+    <h2 id="past-title">অতীত: ১৭টি সংশোধনের গল্প</h2>
+    <p class="part-intro">কোন সংশোধন কবে এল, কী বদলাল, আর আদালত কোনগুলো টিকতে দিল না।</p>
+
+    <figure data-chart="timeline">
+      <h3 id="timeline-title">–</h3>
+      <ul class="legend" aria-hidden="true">
+        <li><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="var(--s1)"/></svg>বহাল</li>
+        <li><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--critical)" stroke-width="2"/></svg>আদালতে বাতিল</li>
+        <li><svg width="12" height="12"><rect x="2.5" y="2.5" width="7" height="7" fill="var(--s3)" transform="rotate(45 6 6)"/></svg>বাতিল, পরে আবার চালু</li>
+      </ul>
+      <div class="chart" id="chart-timeline"></div>
+      <div class="card" id="amendment-card" aria-live="polite"><p class="muted">একটি বিন্দুতে চাপুন, সেই সংশোধনের বিবরণ এখানে আসবে।</p></div>
+      <figcaption><span class="kind">মাপা</span>প্রতিটি বিন্দু একটি সংশোধন, যেদিন সংসদে পাস হয়েছে; রেখাটি ১৯৭২ থেকে মোট কতগুলো হলো তা দেখায়।
+        আদালতের অবস্থা বিন্দুর আকারেও বোঝানো আছে, শুধু রঙে নয়। পেছনের ছায়া = সে সময় কে দেশ চালাত; প্রতিটি সময়ের তারিখ ও উৎস টেবিলে।</figcaption>
+    </figure>
+
+    <figure data-chart="decades">
+      <h3 id="decades-title">–</h3>
+      <div class="chart" id="chart-decades"></div>
+      <figcaption><span class="kind">মাপা</span>দশক অনুযায়ী সংশোধনের সংখ্যা। শেষ দশকটি এখনো চলছে।</figcaption>
+    </figure>
+
+    <figure data-chart="heatmap">
+      <h3>কোন সংশোধন সংবিধানের কোন ভাগে হাত দিয়েছে</h3>
+      <div class="chart" id="chart-heatmap"></div>
+      <p class="muted" id="heatmap-silent"></p>
+      <ul class="legend" aria-hidden="true">
+        <li><svg width="14" height="14"><rect width="14" height="14" rx="3" fill="var(--heat-0)"/></svg>০</li>
+        <li><svg width="14" height="14"><rect width="14" height="14" rx="3" fill="var(--heat-1)"/></svg>১</li>
+        <li><svg width="14" height="14"><rect width="14" height="14" rx="3" fill="var(--heat-2)"/></svg>২–৩</li>
+        <li><svg width="14" height="14"><rect width="14" height="14" rx="3" fill="var(--heat-3)"/></svg>৪–৯</li>
+        <li><svg width="14" height="14"><rect width="14" height="14" rx="3" fill="var(--heat-4)"/></svg>১০+ অনুচ্ছেদ</li>
+      </ul>
+      <figcaption><span class="kind">মাপা</span>ঘরের সংখ্যা ও রং = সেই ভাগের কতগুলো অনুচ্ছেদে আজও ওই সংশোধনের পাদটীকা আছে।
+        যে সংশোধনের কোনো পাদটীকা নেই (আদালত বাতিল করেছে বা পরের সংশোধন মুছে দিয়েছে), সেগুলো চার্টের নিচে এক লাইনে।</figcaption>
+    </figure>
   </section>
 
-  <section aria-labelledby="findings-title">
-    <h2 id="findings-title">Findings</h2>
-    <p class="hint">Problems in the published text today. Pick a section number to see its history below.</p>
-    <div class="filters" role="group" aria-label="Filter by severity" id="filters"></div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th scope="col">Severity</th><th scope="col">Check</th><th scope="col">Section</th><th scope="col">What is wrong</th></tr></thead>
-        <tbody id="findings"></tbody>
-      </table>
+  <section class="part" id="present" aria-labelledby="present-title">
+    <p class="part-label">পর্ব ২</p>
+    <h2 id="present-title">বর্তমান: আজকের পাঠে কী আছে, কী ভুল</h2>
+    <p class="part-intro">bdlaws-এ প্রকাশিত পাঠ যাচাই করে যা পাওয়া গেছে, আর আদালতের রায় পাঠে ঠিকমতো এসেছে কি না।</p>
+
+    <div class="block">
+      <h3 id="findings-title">–</h3>
+      <p class="muted">অনুচ্ছেদের নম্বরে চাপলে নিচে তার পুরো ইতিহাস খুলবে।</p>
+      <div class="filters" role="group" aria-label="গুরুত্ব দেখে বাছুন" id="filters"></div>
+      <div class="table-wrap">
+        <table class="findings-table" aria-labelledby="findings-title">
+          <thead><tr><th scope="col">গুরুত্ব</th><th scope="col">যাচাই</th><th scope="col">অনুচ্ছেদ</th><th scope="col">কী ভুল</th></tr></thead>
+          <tbody id="findings"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <figure data-chart="court">
+      <h3 id="court-title">–</h3>
+      <ol class="bars" id="chart-court"></ol>
+      <figcaption><span class="kind">মাপা</span>দণ্ড = সংশোধন পাস হওয়া থেকে প্রথম রায় পর্যন্ত বছর। রায়ের তারিখ সংবাদ থেকে নেওয়া।</figcaption>
+    </figure>
+
+    <figure data-chart="arcs">
+      <h3 id="arcs-title">–</h3>
+      <div class="chart" id="chart-arcs"></div>
+      <ul class="legend" aria-hidden="true">
+        <li><svg width="22" height="10"><line x1="1" x2="21" y1="5" y2="5" stroke="var(--s1)" stroke-width="1.5"/></svg>২টি সংশোধনে একসঙ্গে</li>
+        <li><svg width="22" height="10"><line x1="1" x2="21" y1="5" y2="5" stroke="var(--s2)" stroke-width="3"/></svg>৩টি সংশোধনে একসঙ্গে</li>
+      </ul>
+      <figcaption><span class="kind">মাপা</span>প্রতিটি বাঁক দুটি অনুচ্ছেদকে জোড়ে, যারা অন্তত দুটি সংশোধনে একসঙ্গে বদলেছে।
+        বাঁকে চাপলে প্রথম অনুচ্ছেদটি খুলবে।</figcaption>
+    </figure>
+
+    <div class="block" id="articles">
+      <h3>প্রতিটি অনুচ্ছেদ</h3>
+      <p class="muted">রং যত ঘন, পাদটীকা তত বেশি। লাল দাগ = যাচাইয়ে সমস্যা পাওয়া গেছে। যেকোনোটিতে চাপুন।</p>
+      <div class="map-legend" aria-hidden="true">
+        <span><i style="background:var(--heat-0)"></i>পাদটীকা নেই</span>
+        <span><i style="background:var(--heat-1)"></i>১</span>
+        <span><i style="background:var(--heat-2)"></i>২</span>
+        <span><i style="background:var(--heat-3)"></i>৩–৪</span>
+        <span><i style="background:var(--heat-4)"></i>৫+</span>
+        <span><i style="border:1px dashed var(--muted)"></i>বাদ দেওয়া</span>
+        <span><i style="box-shadow:inset 0 0 0 2px var(--error)"></i>সমস্যা আছে</span>
+      </div>
+      <label for="search" class="search-label">অনুচ্ছেদ খুঁজুন: নম্বর বা শিরোনাম</label>
+      <input id="search" class="search" type="search" placeholder="যেমন ৯৬ বা বিচারক" autocomplete="off">
+      <div class="map" id="map" role="group" aria-label="অনুচ্ছেদ"></div>
+      <div class="detail" id="detail" aria-live="polite" hidden></div>
     </div>
   </section>
 
-  <section aria-labelledby="map-title">
-    <h2 id="map-title">Every section</h2>
-    <p class="hint">Darker = amended more often. A red ring marks a section with a finding. Pick one to read its footnotes.</p>
-    <div class="legend" aria-hidden="true">
-      <span><i style="background:var(--heat-0)"></i>no footnotes</span>
-      <span><i style="background:var(--heat-1)"></i>1</span>
-      <span><i style="background:var(--heat-2)"></i>2</span>
-      <span><i style="background:var(--heat-3)"></i>3–4</span>
-      <span><i style="background:var(--heat-4)"></i>5+</span>
-      <span><i style="border:1px dashed var(--muted)"></i>omitted</span>
-      <span><i style="box-shadow:inset 0 0 0 2px var(--error)"></i>has a finding</span>
-    </div>
-    <label for="search" class="hint" style="display:block;margin:0 0 4px">Find a section by number or title</label>
-    <input id="search" class="search" type="search" placeholder="e.g. 96 or judges" autocomplete="off">
-    <div class="map" id="map" role="group" aria-label="Sections"></div>
-    <div class="detail" id="detail" aria-live="polite" hidden></div>
+  <section class="part" id="future" aria-labelledby="future-title">
+    <p class="part-label">পর্ব ৩</p>
+    <h2 id="future-title">ভবিষ্যৎ: এই ধারা চললে</h2>
+    <p class="callout">এখানে কোনো মতামত বা রাজনৈতিক অনুমান নেই। প্রতিটি সংখ্যা অতীতের হার থেকে হিসাব করা, আর ধরে নেওয়া হয়েছে যে সেই হার বদলাবে না।
+      হার বদলালে ফলও বদলাবে।</p>
+
+    <figure data-chart="projection">
+      <h3 id="projection-title">–</h3>
+      <div class="chart" id="chart-projection"></div>
+      <ul class="legend" aria-hidden="true">
+        <li><svg width="22" height="10"><line x1="1" x2="21" y1="5" y2="5" stroke="var(--ink-soft)" stroke-width="2"/></svg>আজ পর্যন্ত মোট</li>
+        <li><svg width="22" height="12"><rect width="22" height="12" fill="var(--s1)" opacity=".14"/><line x1="1" x2="21" y1="6" y2="6" stroke="var(--s1)" stroke-width="2" stroke-dasharray="6 4"/></svg>পুরো ইতিহাসের হারে</li>
+        <li><svg width="22" height="12"><rect width="22" height="12" fill="var(--s2)" opacity=".14"/><line x1="1" x2="21" y1="6" y2="6" stroke="var(--s2)" stroke-width="2" stroke-dasharray="6 4"/></svg>গত ৩০ বছরের হারে</li>
+      </ul>
+      <div class="tiles">
+        <div class="tile"><strong id="chance-all">–</strong><span id="chance-all-label">–</span></div>
+        <div class="tile"><strong id="chance-recent">–</strong><span id="chance-recent-label">–</span></div>
+      </div>
+      <figcaption><span class="kind estimate">অনুমান</span>ড্যাশ রেখা = আনুমানিক মোট; রঙিন ফিতা = ৯৫% পরিসর (পয়সন মডেল)।
+        চার্টের ওপর পয়েন্টার রাখুন বা চাপ দিয়ে তীর-চাবি ব্যবহার করুন, যেকোনো বছরের সংখ্যা দেখাবে।</figcaption>
+    </figure>
+
+    <figure data-chart="recurrence">
+      <h3 id="recurrence-title">–</h3>
+      <ol class="bars" id="recurrence"></ol>
+      <figcaption><span class="kind">মাপা</span>যে অনুচ্ছেদে দুই বা তার বেশি আলাদা সংশোধন হাত দিয়েছে, শুধু সেগুলো। অতীতে বারবার বদলানো
+        অনুচ্ছেদ সামনে আবার বদলাতে পারে, তবে মাত্র ১৭টি সংশোধন থেকে এটা নিশ্চিত বলা যায় না।</figcaption>
+    </figure>
+
+    <figure data-chart="lorenz">
+      <h3 id="lorenz-title">–</h3>
+      <div class="split">
+        <div class="chart" id="chart-lorenz"></div>
+        <div class="tile"><strong id="gini">–</strong><span>জিনি সূচক (০ = সমান, ১ = সব এক জায়গায়)</span></div>
+      </div>
+      <figcaption><span class="kind">মাপা</span>এখানে "পরিবর্তন" মানে একটি অনুচ্ছেদে কতগুলো আলাদা সংশোধন হাত দিয়েছে।
+        রেখা সমান-বণ্টনের দাগ থেকে যত দূরে, পরিবর্তন তত কয়েকটি অনুচ্ছেদে জমা।</figcaption>
+    </figure>
+  </section>
+
+  <section class="part method" id="method" aria-labelledby="method-title">
+    <p class="part-label">পদ্ধতি</p>
+    <h2 id="method-title">সংখ্যাগুলো কীভাবে এল</h2>
+    <ol id="method-list"></ol>
   </section>
 
   <footer>
-    Data: <code>lake exe songbidhan export</code> from
-    <a href="https://github.com/dhrupo/banglar-songbidhan">github.com/dhrupo/banglar-songbidhan</a>.
-    Court-ruling dates come from news reports; check them before you cite them.
+    তথ্য: <code>lake exe songbidhan export</code> ও <code>scripts/analyze.py</code>; কোড
+    <a href="https://github.com/dhrupo/banglar-songbidhan">GitHub</a>-এ। এটি আইনি পরামর্শ নয়। আদালতের রায়ের তারিখ সংবাদ থেকে নেওয়া;
+    কোথাও লেখার আগে যাচাই করে নিন।
   </footer>
 </main>
-<script>
-(async () => {
-  const data = await (await fetch('data.json')).json();
-  const el = (tag, props = {}, ...children) => {
-    const node = Object.assign(document.createElement(tag), props);
-    node.append(...children);
-    return node;
-  };
+<div id="tooltip" role="tooltip" hidden></div>
 
-  const footnoteCount = data.articles.reduce((n, a) => n + a.history.length, 0);
-  const errorCount = data.findings.filter(f => f.severity === 'error').length;
-  document.getElementById('stat-articles').textContent = data.articles.length;
-  document.getElementById('stat-footnotes').textContent = footnoteCount;
-  document.getElementById('stat-amendments').textContent = data.amendments.length;
-  document.getElementById('stat-findings').textContent = data.findings.length;
-  document.getElementById('stat-findings-label').textContent = `findings (${errorCount} errors)`;
+<script type="module">
+import {
+  el, bnNumber, bnYear, percent, bnArticle, compareArticles, hideTooltip, nearestPoint, yearFraction,
+  drawTimeline, drawDecades, drawHeatmap, drawArcs, drawProjection, drawLorenz,
+} from './charts.js';
 
-  const maxTouches = Math.max(...data.amendments.map(a => a.touches.length));
-  const timeline = document.getElementById('timeline');
-  for (const a of data.amendments) {
-    const count = a.touches.length;
-    const bar = el('span', { className: count ? 'bar' : 'bar none' });
-    bar.style.width = count ? `${Math.max(2, count / maxTouches * 60)}%` : '24px';
-    const body = el('div', { className: 'body' },
-      el('p', { className: 'subject' }, a.subject),
-      el('div', { className: 'bar-row' }, bar, count ? `${count} section${count === 1 ? '' : 's'}` : 'no footnote left'));
-    if (a.court.status !== 'in-force') {
-      const label = a.court.status === 'struck-down' ? 'Struck down: ' : '';
-      body.append(el('div', { className: `court ${a.court.status}` }, label + a.court.note));
-    }
-    timeline.append(el('li', {}, el('span', { className: 'year' }, a.year), el('span', { className: 'word' }, a.word), body));
+async function loadJson(file) {
+  const response = await fetch(file);
+  if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
+  return response.json();
+}
+
+let data, analysis, bangla;
+try {
+  [data, analysis, bangla] = await Promise.all(['data.json', 'analysis.json', 'bn.json'].map(loadJson));
+} catch (error) {
+  document.getElementById('main').prepend(el('p', { className: 'load-error', role: 'alert' },
+    'তথ্য আনা যায়নি, তাই চার্ট ও সংখ্যা দেখানো যাচ্ছে না। একটু পরে পাতাটি আবার খুলুন।'));
+  throw error;
+}
+
+const FIRST_YEAR = 1972;
+const TIMELINE_START = 1971;
+const MONTHS_BN = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+const ORDINAL_SUFFIX_BN = { 1: 'ম', 2: 'য়', 3: 'য়', 4: 'র্থ', 6: 'ষ্ঠ' };
+const bnOrdinal = n => `${bnYear(n)}${ORDINAL_SUFFIX_BN[n] || 'ম'}`;
+const bnDate = isoDate => {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return `${bnYear(day)} ${MONTHS_BN[month - 1]} ${bnYear(year)}`;
+};
+const NOW = analysis.as_of;
+const HORIZON = NOW + analysis.projection.all.horizon;
+const SEVERITY_BN = { all: 'সব', error: 'ত্রুটি', warning: 'সতর্কতা', info: 'তথ্য' };
+const CHECK_BN = {
+  'act-number': 'আইন নম্বর', 'act-year': 'আইনের সাল', 'citation-typo': 'উল্লেখের বানান', 'unknown-amendment': 'অচেনা সংশোধন',
+  'unparsed-footnote': 'পড়া যায়নি এমন পাদটীকা', 'footnote-marker': 'পাদটীকা চিহ্ন', 'article-order': 'অনুচ্ছেদের ক্রম',
+  'dead-reference': 'নেই এমন কিছুর উল্লেখ', 'court-ruling': 'আদালতের রায়', 'stale-term': 'পুরনো শব্দ', 'silent-amendment': 'পাদটীকাহীন সংশোধন',
+};
+const STATUS_BN = { 'in-force': 'বহাল', 'struck-down': 'আদালতে বাতিল', restored: 'বাতিল, পরে আবার চালু' };
+const PARTS = [
+  { id: '1', name: 'প্রজাতন্ত্র', short: 'প্রজাতন্ত্র', last: '7B' }, { id: '2', name: 'রাষ্ট্র পরিচালনার মূলনীতি', short: 'মূলনীতি', last: '25' },
+  { id: '3', name: 'মৌলিক অধিকার', short: 'অধিকার', last: '47A' }, { id: '4', name: 'নির্বাহী বিভাগ', short: 'নির্বাহী', last: '64' },
+  { id: '5', name: 'আইনসভা', short: 'আইনসভা', last: '93' }, { id: '6', name: 'বিচারবিভাগ', short: 'বিচার', last: '117A' },
+  { id: '7', name: 'নির্বাচন', short: 'নির্বাচন', last: '126' }, { id: '8', name: 'মহা হিসাব-নিরীক্ষক ও নিয়ন্ত্রক', short: 'হিসাব', last: '132' },
+  { id: '9', name: 'বাংলাদেশের কর্মবিভাগ', short: 'কর্মবিভাগ', last: '141' }, { id: '9A', name: 'জরুরি বিধানাবলি', short: 'জরুরি', last: '141C' },
+  { id: '10', name: 'সংবিধানের সংশোধন', short: 'সংশোধন', last: '142' }, { id: '11', name: 'বিবিধ', short: 'বিবিধ', last: '153' },
+];
+
+const partOf = number => PARTS.find(part => compareArticles(number.split('-')[0], part.last) <= 0) || PARTS[PARTS.length - 1];
+const amendmentBn = ordinal => analysis.amendments_bn[ordinal];
+const amendmentName = ordinal => `${amendmentBn(ordinal).word} সংশোধন`;
+const byWord = new Map(data.amendments.map(a => [a.word, a]));
+const articleByNumber = new Map(data.articles.map(a => [a.number, a]));
+const amendmentByOrdinal = new Map(data.amendments.map(a => [a.ordinal, a]));
+
+function withLatinTagged(text) {
+  return text.split(/([A-Za-z]+)/).map((part, i) => i % 2 ? el('span', { lang: 'en' }, part) : part);
+}
+
+function textOf(id, text) {
+  document.getElementById(id).textContent = text;
+}
+
+function tableView(headers, rows, ...extras) {
+  return el('details', { className: 'table-view' }, el('summary', {}, 'টেবিলে দেখুন'),
+    el('div', { className: 'table-wrap', tabIndex: 0 }, el('table', {},
+      el('thead', {}, el('tr', {}, ...headers.map(h => el('th', { scope: 'col' }, h)))),
+      el('tbody', {}, ...rows.map(row => el('tr', {}, ...row.map(cell =>
+        typeof cell === 'number' ? el('td', { className: 'num' }, bnNumber(cell)) : el('td', {}, ...[].concat(cell)))))))),
+    ...extras);
+}
+
+function addTableView(chartName, headers, rows, ...extras) {
+  document.querySelector(`figure[data-chart="${chartName}"]`).append(tableView(headers, rows, ...extras));
+}
+
+function findingMessage(finding) {
+  const bangla = analysis.findings_bn[finding.message];
+  if (bangla) return withLatinTagged(bangla);
+  return [el('span', { className: 'kind' }, 'ইংরেজি'), el('span', { lang: 'en' }, finding.message)];
+}
+
+/* ---------- summary ---------- */
+const footnoteCount = data.articles.reduce((n, a) => n + a.history.length, 0);
+const errorCount = data.findings.filter(f => f.severity === 'error').length;
+const lastAmendment = data.amendments[data.amendments.length - 1];
+textOf('stat-articles', bnNumber(data.articles.length));
+textOf('stat-footnotes', bnNumber(footnoteCount));
+textOf('stat-amendments', bnNumber(data.amendments.length));
+textOf('stat-amendments-label', `সংশোধন, ${bnYear(data.amendments[0].year)}–${bnYear(lastAmendment.year)}`);
+textOf('stat-findings', bnNumber(data.findings.length));
+textOf('stat-findings-label', `সমস্যা (${bnNumber(errorCount)}টি ত্রুটি)`);
+
+/* ---------- past ---------- */
+const passedBy = ordinal => `${bnOrdinal(amendmentBn(ordinal).parliament)} সংসদ · ${amendmentBn(ordinal).party}`;
+const eraOn = day => analysis.eras.find(era => era.start <= day && (!era.end || day < era.end));
+const partCounts = amendment => PARTS.map(part => [part, amendment.touches.filter(n => partOf(n) === part).length]).filter(([, n]) => n > 0);
+
+function describeAmendment(amendment) {
+  const bn = amendmentBn(amendment.ordinal);
+  const status = STATUS_BN[amendment.court.status];
+  const parts = partCounts(amendment);
+  const lines = [`${amendmentName(amendment.ordinal)}, ${bnYear(amendment.year)}`, bn.subject, passedBy(amendment.ordinal),
+    ...(parts.length ? [`ভাগ ${parts.map(([part]) => bnArticle(part.id)).join(', ')}`] : []),
+    bn.court_note ? `${status}: ${bn.court_note}` : status];
+  return { label: lines.join('। '), lines };
+}
+
+function showAmendment(amendment) {
+  const bn = amendmentBn(amendment.ordinal);
+  const articles = amendment.touches.length
+    ? el('ul', { className: 'chips' }, ...amendment.touches.map(number => el('li', {},
+        el('button', { type: 'button', className: 'chip', onclick: () => openArticle(number, true) }, `অনুচ্ছেদ ${bnArticle(number)}`))))
+    : el('p', { className: 'muted' }, 'আজকের পাঠে কোনো অনুচ্ছেদে এই সংশোধনের পাদটীকা নেই।');
+  const parts = partCounts(amendment);
+  document.getElementById('amendment-card').replaceChildren(...[
+    el('h4', {}, `${amendmentName(amendment.ordinal)} · ${bnDate(bn.passed)}`),
+    el('p', {}, ...withLatinTagged(bn.subject)),
+    el('p', { className: 'muted' }, `পাস করেছে ${passedBy(amendment.ordinal)}; তখন সরকার: ${eraOn(bn.passed).name}`),
+    parts.length ? el('ul', { className: 'part-list' }, ...parts.map(([part, n]) =>
+      el('li', {}, `ভাগ ${bnArticle(part.id)}: ${part.name} — ${bnNumber(n)}টি অনুচ্ছেদ`))) : null,
+    el('p', {}, el('span', { className: `status ${amendment.court.status}` }, STATUS_BN[amendment.court.status]),
+      bn.court_note ? ` ${bn.court_note}` : ''),
+    el('p', { className: 'muted' }, `পাদটীকা আছে এমন অনুচ্ছেদ: ${bnNumber(amendment.touches.length)}টি`),
+    articles].filter(Boolean));
+}
+
+const decadeEntries = Object.entries(analysis.decades).map(([decade, count]) => [Number(decade), count]);
+const firstTwoDecades = decadeEntries.slice(0, 2).reduce((n, [, count]) => n + count, 0);
+textOf('timeline-title', `${bnNumber(NOW - FIRST_YEAR)} বছরে ${bnNumber(data.amendments.length)}টি সংশোধন; শেষটি ${bnNumber(analysis.gaps.since_last)} বছর আগে`);
+textOf('decades-title', `${bnNumber(data.amendments.length)}টির ${bnNumber(firstTwoDecades)}টি এসেছে প্রথম দুই দশকে`);
+
+addTableView('timeline', ['সংশোধন', 'পাস', 'বিষয়', 'সংসদ', 'সরকার', 'ভাগ', 'আদালত', 'পাদটীকা-সহ অনুচ্ছেদ'], data.amendments.map(a => {
+  const bn = amendmentBn(a.ordinal);
+  return [amendmentName(a.ordinal), bnDate(bn.passed), withLatinTagged(bn.subject), passedBy(a.ordinal), eraOn(bn.passed).name,
+    partCounts(a).map(([part]) => bnArticle(part.id)).join(', ') || '–', STATUS_BN[a.court.status], a.touches.length];
+}), el('ul', { className: 'era-list', ariaLabel: 'সরকারের সময়কাল' }, ...analysis.eras.map(era =>
+  el('li', {}, `${bnDate(era.start)} – ${era.end ? bnDate(era.end) : 'আজ'}: ${era.name}${era.sworn_in ? ` (শপথ ${bnDate(era.sworn_in)})` : ''}`))),
+  el('p', { className: 'muted' }, 'সংসদ, দল ও সরকারের উৎস: ', ...analysis.sources.flatMap((url, i) =>
+    [i ? ', ' : '', el('a', { href: url, rel: 'noopener', lang: new URL(url).hostname.split('.')[0] }, decodeURI(new URL(url).pathname.split('/').pop()).replaceAll('_', ' '))])));
+textOf('heatmap-silent', `পাদটীকা নেই: ${data.amendments.filter(a => !a.touches.length).map(a => amendmentBn(a.ordinal).word).join(', ')}`);
+addTableView('decades', ['দশক', 'সংশোধন'], decadeEntries.map(([decade, count]) => [`${bnYear(decade)}-এর দশক`, count]));
+addTableView('heatmap', ['সংশোধন', 'যে ভাগে পাদটীকা আছে'], data.amendments.map(a => {
+  const counts = partCounts(a);
+  return [amendmentName(a.ordinal), counts.length
+    ? counts.map(([part, n]) => `ভাগ ${bnArticle(part.id)}: ${bnNumber(n)}`).join(', ')
+    : 'কোনো পাদটীকা নেই'];
+}));
+
+/* ---------- present: findings ---------- */
+const flagged = new Set(data.findings.map(f => f.article));
+const findingsBody = document.getElementById('findings');
+const filters = document.getElementById('filters');
+const findingHeaders = [...document.querySelectorAll('.findings-table thead th')].map(th => th.textContent);
+textOf('findings-title', `প্রকাশিত পাঠে ${bnNumber(data.findings.length)}টি সমস্যা`);
+
+function showFindings(severity) {
+  findingsBody.replaceChildren(...data.findings
+    .filter(f => severity === 'all' || f.severity === severity)
+    .map(f => {
+      const article = articleByNumber.get(f.article);
+      const cell = article
+        ? el('button', { type: 'button', className: 'link-button', onclick: () => openArticle(article.number, true) }, bnArticle(f.article))
+        : f.article === '-' ? 'পুরো পাঠ' : bnArticle(f.article);
+      const row = el('tr', {},
+        el('td', {}, el('span', { className: `sev ${f.severity}` }, SEVERITY_BN[f.severity])),
+        el('td', {}, CHECK_BN[f.check] || el('code', {}, f.check)),
+        el('td', {}, cell),
+        el('td', {}, ...findingMessage(f)));
+      row.querySelectorAll('td').forEach((td, i) => { td.dataset.label = findingHeaders[i]; });
+      return row;
+    }));
+  filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.severity === severity));
+}
+
+for (const severity of Object.keys(SEVERITY_BN)) {
+  const count = severity === 'all' ? data.findings.length : data.findings.filter(f => f.severity === severity).length;
+  const button = el('button', { type: 'button', onclick: () => showFindings(severity) }, `${SEVERITY_BN[severity]} (${bnNumber(count)})`);
+  button.dataset.severity = severity;
+  filters.append(button);
+}
+
+/* ---------- present: court ---------- */
+const struckCount = data.amendments.filter(a => a.court.status === 'struck-down').length;
+const restoredCount = data.amendments.filter(a => a.court.status === 'restored').length;
+textOf('court-title', `আদালত ${bnNumber(struckCount + restoredCount)}টি সংশোধন বাতিল করেছে; ${bnNumber(restoredCount)}টি পরে ফিরে এসেছে`);
+const longestWait = Math.max(...analysis.court.map(r => r.years_until_ruling));
+document.getElementById('chart-court').replaceChildren(...analysis.court.map(ruling => {
+  const amendment = amendmentByOrdinal.get(ruling.ordinal);
+  const fill = el('span', { className: `bar-fill ${ruling.status}` });
+  fill.style.width = `${ruling.years_until_ruling / longestWait * 78}%`;
+  return el('li', {}, el('div', { className: 'bar-row' },
+    el('span', { className: 'bar-label' }, `${amendmentName(ruling.ordinal)} (${bnYear(amendment.year)})`,
+      el('small', {}, `${STATUS_BN[ruling.status]} · প্রথম রায় ${bnYear(ruling.ruling_year)}`)),
+    el('span', { className: 'bar-track' }, fill, `${bnNumber(ruling.years_until_ruling)} বছর`)));
+}));
+addTableView('court', ['সংশোধন', 'পাস', 'প্রথম রায়', 'অপেক্ষা (বছর)', 'অবস্থা'], analysis.court.map(r => [
+  amendmentName(r.ordinal), bnYear(amendmentByOrdinal.get(r.ordinal).year), bnYear(r.ruling_year),
+  r.years_until_ruling, STATUS_BN[r.status],
+]));
+
+/* ---------- present: co-change arcs ---------- */
+const sharedAmendments = edge => data.amendments.filter(a => a.touches.includes(edge.a) && a.touches.includes(edge.b));
+textOf('arcs-title', `${bnNumber(analysis.cochange.length)}টি অনুচ্ছেদ-জোড়া বারবার একসঙ্গে বদলেছে`);
+addTableView('arcs', ['অনুচ্ছেদ-জোড়া', 'একসঙ্গে বদলেছে', 'সংশোধন'], analysis.cochange.map(edge => [
+  `${bnArticle(edge.a)} ও ${bnArticle(edge.b)}`, edge.weight, sharedAmendments(edge).map(a => amendmentBn(a.ordinal).word).join(', '),
+]));
+
+/* ---------- present: article map ---------- */
+const heatOf = n => n === 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 3 : 4;
+const map = document.getElementById('map');
+const detail = document.getElementById('detail');
+const cells = new Map();
+const titleOf = article => bangla[article.number]?.title || article.title;
+
+for (const article of data.articles) {
+  const cell = el('button', { type: 'button', title: `${bnArticle(article.number)}: ${titleOf(article)}`, onclick: () => openArticle(article.number, false) },
+    bnArticle(article.number));
+  cell.setAttribute('aria-label', `অনুচ্ছেদ ${bnArticle(article.number)}, ${titleOf(article)}, ${bnNumber(article.history.length)}টি পাদটীকা`);
+  cell.setAttribute('aria-pressed', 'false');
+  if (article.omitted) cell.classList.add('omitted'); else cell.dataset.heat = heatOf(article.history.length);
+  if (flagged.has(article.number)) cell.classList.add('flagged');
+  cells.set(article.number, cell);
+  map.append(cell);
+}
+
+function articleTextNodes(text) {
+  return text.split('\n').map(line => el('p', {}, ...line.split(/\[\^([^\]]+)\]/).map((part, i) =>
+    i % 2 ? el('sup', {}, bnYear(part)) : withLatinTagged(part)).flat()));
+}
+
+function historyItem(row) {
+  const amendment = row.amendment ? byWord.get(row.amendment) : null;
+  const when = amendment ? `${amendmentName(amendment.ordinal)}, ${bnYear(amendment.year)}` : 'সংশোধন চেনা যায়নি';
+  return el('li', {}, el('strong', {}, when),
+    el('details', {}, el('summary', {}, 'মূল ইংরেজি পাদটীকা'), el('p', { lang: 'en' }, row.text)));
+}
+
+function openArticle(number, scroll) {
+  const article = articleByNumber.get(number);
+  const text = bangla[number];
+  cells.forEach((cell, n) => cell.setAttribute('aria-pressed', n === number));
+  const findings = data.findings.filter(f => f.article === number);
+  detail.replaceChildren(...[
+    el('h3', {}, `অনুচ্ছেদ ${bnArticle(number)}: ${titleOf(article)}`),
+    el('div', { className: 'links' },
+      text ? el('a', { href: text.url, rel: 'noopener' }, 'bdlaws-এ বাংলায় পড়ুন') : null,
+      el('a', { href: article.url, rel: 'noopener' }, 'ইংরেজি পাঠ')),
+    ...findings.map(f => el('p', {}, el('span', { className: `sev ${f.severity}` }, SEVERITY_BN[f.severity]), ' ', ...findingMessage(f))),
+    text ? el('div', { className: 'article-text' }, ...articleTextNodes(text.text)) : null,
+    text && text.footnotes.length ? el('h4', {}, 'বাংলা পাঠের পাদটীকা') : null,
+    text && text.footnotes.length ? el('ol', {}, ...text.footnotes.map(note => el('li', {}, ...withLatinTagged(note.text)))) : null,
+    el('h4', {}, 'সংশোধনের ইতিহাস'),
+    article.history.length
+      ? el('ol', {}, ...article.history.map(historyItem))
+      : el('p', { className: 'muted' }, '১৯৭২ থেকে বদলায়নি: কোনো সংশোধনের পাদটীকা নেই।'),
+  ].filter(Boolean));
+  detail.hidden = false;
+  if (scroll) detail.scrollIntoView({ block: 'start' });
+}
+
+document.getElementById('search').addEventListener('input', event => {
+  const query = event.target.value.trim().toLowerCase().normalize('NFC');
+  for (const article of data.articles) {
+    const matches = bnArticle(article.number).startsWith(query) || article.number.startsWith(query.toUpperCase()) || titleOf(article).includes(query) || article.title.toLowerCase().includes(query);
+    cells.get(article.number).hidden = query !== '' && !matches;
   }
+});
 
-  const flagged = new Set(data.findings.map(f => f.article));
-  const findingsBody = document.getElementById('findings');
-  const filters = document.getElementById('filters');
-  const severities = ['all', 'error', 'warning', 'info'];
-  const showFindings = severity => {
-    findingsBody.replaceChildren(...data.findings
-      .filter(f => severity === 'all' || f.severity === severity)
-      .map(f => {
-        const article = data.articles.find(a => a.number === f.article);
-        const cell = article
-          ? el('button', { type: 'button', className: 'link-button', onclick: () => select(article.number, true) }, f.article)
-          : f.article === '-' ? 'whole text' : f.article;
-        return el('tr', {},
-          el('td', {}, el('span', { className: `sev ${f.severity}` }, f.severity)),
-          el('td', {}, el('code', {}, f.check)),
-          el('td', {}, cell),
-          el('td', {}, f.message));
-      }));
-    filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.severity === severity));
-  };
-  for (const s of severities) {
-    const count = s === 'all' ? data.findings.length : data.findings.filter(f => f.severity === s).length;
-    filters.append(el('button', { type: 'button', onclick: () => showFindings(s) }, `${s} (${count})`));
-    filters.lastChild.dataset.severity = s;
+/* ---------- future ---------- */
+const { all, recent } = analysis.projection;
+const rangeText = p => `${bnNumber(p.low, 1)}–${bnNumber(p.high, 1)}`;
+const chances = [recent.chance_at_least_one, all.chance_at_least_one];
+textOf('projection-title', `এই ধারা চললে আগামী ${bnNumber(all.horizon)} বছরে অন্তত একটি সংশোধনের সম্ভাবনা ${percent(Math.min(...chances))}–${percent(Math.max(...chances))}`);
+textOf('chance-all', percent(all.chance_at_least_one));
+textOf('chance-all-label', `পুরো ইতিহাসের হারে (${bnYear(all.since)}–${bnYear(all.until)}, ${bnNumber(all.count)}টি): ${bnYear(HORIZON)} সালের মধ্যে অন্তত একটি সংশোধন`);
+textOf('chance-recent', percent(recent.chance_at_least_one));
+textOf('chance-recent-label', `গত ${bnNumber(recent.years)} বছরের হারে (${bnNumber(recent.count)}টি): ${bnYear(HORIZON)} সালের মধ্যে অন্তত একটি সংশোধন`);
+addTableView('projection', ['হার যে সময় থেকে', 'সংশোধন', 'বছরে হার', `আগামী ${bnNumber(all.horizon)} বছরে আনুমানিক`, '৯৫% পরিসর', 'অন্তত একটির সম্ভাবনা'],
+  [['পুরো ইতিহাস', all], [`গত ${bnNumber(recent.years)} বছর`, recent]].map(([name, p]) => [
+    `${name} (${bnYear(p.since)}–${bnYear(p.until)})`, p.count, bnNumber(p.count / p.years, 2), bnNumber(p.expected, 1), rangeText(p), percent(p.chance_at_least_one),
+  ]));
+
+const amendmentYears = data.amendments.map(a => a.year);
+function describeYear(year) {
+  if (year <= NOW) {
+    return [`${bnNumber(amendmentYears.filter(y => y <= year).length)}টি সংশোধন`, `${bnYear(year)} সাল পর্যন্ত মোট (মাপা)`];
   }
+  const share = (year - NOW) / all.horizon;
+  const line = (name, p) => `${name}: ~${bnNumber(amendmentYears.length + p.expected * share, 1)} (${bnNumber(amendmentYears.length + p.low * share, 1)}–${bnNumber(amendmentYears.length + p.high * share, 1)})`;
+  return [`${bnYear(year)} সালে, এই ধারা চললে`, line('পুরো ইতিহাসের হারে', all), line(`গত ${bnNumber(recent.years)} বছরের হারে`, recent), 'অনুমান, ৯৫% পরিসর'];
+}
 
-  const heatOf = n => n === 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 3 : 4;
-  const map = document.getElementById('map');
-  const detail = document.getElementById('detail');
-  const cells = new Map();
-  for (const a of data.articles) {
-    const cell = el('button', { type: 'button', title: `${a.number}: ${a.title}`, onclick: () => select(a.number, false) }, a.number);
-    cell.setAttribute('aria-label', `Article ${a.number}, ${a.title}, ${a.history.length} footnotes`);
-    cell.setAttribute('aria-pressed', 'false');
-    if (a.omitted) cell.classList.add('omitted'); else cell.dataset.heat = heatOf(a.history.length);
-    if (flagged.has(a.number)) cell.classList.add('flagged');
-    cells.set(a.number, cell);
-    map.append(cell);
-  }
+const { recurrence, concentration } = analysis;
+textOf('recurrence-title', `যে অনুচ্ছেদ একবার বদলেছে, তার ${percent(recurrence.changed_again_share)} আবার বদলেছে`);
+const mostAmendments = Math.max(...recurrence.articles.map(r => r.amendments));
+document.getElementById('recurrence').replaceChildren(...recurrence.articles.map(row => {
+  const article = articleByNumber.get(row.number);
+  const fill = el('span', { className: 'bar-fill' });
+  fill.style.width = `${row.amendments / mostAmendments * 70}%`;
+  const button = el('button', { type: 'button', className: 'bar-row', onclick: () => openArticle(row.number, true) },
+    el('span', { className: 'bar-label' }, `অনুচ্ছেদ ${bnArticle(row.number)}`, el('small', {}, titleOf(article))),
+    el('span', { className: 'bar-track' }, fill, `${bnNumber(row.amendments)}টি সংশোধন`));
+  button.dataset.article = row.number;
+  return el('li', {}, button);
+}));
+addTableView('recurrence', ['অনুচ্ছেদ', 'শিরোনাম', 'আলাদা সংশোধন'], recurrence.articles.map(row =>
+  [bnArticle(row.number), titleOf(articleByNumber.get(row.number)), row.amendments]));
 
-  function select(number, scroll) {
-    const a = data.articles.find(x => x.number === number);
-    cells.forEach((c, n) => c.setAttribute('aria-pressed', n === number));
-    const notes = data.findings.filter(f => f.article === number);
-    const history = a.history.length
-      ? el('ol', {}, ...a.history.map(h => el('li', {},
-          el('span', { className: 'when' }, h.amendment ? `${h.year}, ${h.amendment} Amendment: ` : 'Uncited: '), h.text)))
-      : el('p', {}, 'Unchanged since 1972: no amendment footnotes.');
-    detail.replaceChildren(
-      el('h3', {}, `Article ${a.number}: ${a.title}`),
-      el('a', { href: a.url, rel: 'noopener' }, 'Read it on bdlaws'),
-      ...notes.map(f => el('p', {}, el('span', { className: `sev ${f.severity}` }, f.severity), ' ', f.message)),
-      history);
-    detail.hidden = false;
-    if (scroll) detail.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
+textOf('gini', bnNumber(concentration.gini, 2));
+textOf('lorenz-title', `সবচেয়ে বেশি বদলানো ${percent(0.1)} অনুচ্ছেদে মোট পরিবর্তনের ${percent(concentration.top10_share)}; ${bnNumber(concentration.never_changed)}টি কখনো বদলায়নি`);
+addTableView('lorenz', ['কম-বদলানো দিক থেকে অনুচ্ছেদের ভাগ', 'মোট পরিবর্তনের ভাগ'],
+  [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map(share => [percent(share), percent(nearestPoint(concentration.lorenz, share)[1])]));
 
-  document.getElementById('search').addEventListener('input', e => {
-    const q = e.target.value.trim().toLowerCase();
-    for (const a of data.articles) {
-      cells.get(a.number).hidden = q !== '' && !a.number.toLowerCase().startsWith(q) && !a.title.toLowerCase().includes(q);
-    }
+/* ---------- method ---------- */
+const bnFootnotes = Object.values(bangla).reduce((n, a) => n + a.footnotes.length, 0);
+document.getElementById('method-list').replaceChildren(...[
+  `উৎস: bdlaws-এর ইংরেজি পাঠ (${bnNumber(data.articles.length)}টি অনুচ্ছেদ, ${bnNumber(footnoteCount)}টি সংশোধনী পাদটীকা) আর বাংলা পাঠ (${bnNumber(Object.keys(bangla).length)}টি অনুচ্ছেদ, ${bnNumber(bnFootnotes)}টি পাদটীকা)। দুই পাঠ অনুচ্ছেদের নম্বর দিয়ে মেলানো; পাদটীকার সংখ্যা দুই পাঠে সমান নয়, সেটা এখানে শুধু জানানো হলো।`,
+  'Lean যাচাইকারী ইংরেজি পাদটীকা থেকে কোন সংশোধন কোন অনুচ্ছেদ বদলেছে তা পড়ে, আর ভুলগুলো খোঁজে। এখানকার প্রতিটি "মাপা" সংখ্যা সরাসরি এই তথ্য গুনে বের করা।',
+  `নমুনা খুব ছোট: n = ${bnNumber(data.amendments.length)}টি সংশোধন। তাই প্রতিটি অনুমানের সঙ্গে পরিসর দেখানো হয়েছে, একটিমাত্র সংখ্যা নয়।`,
+  `অনুমান: সংশোধন একটি স্থির হারে আসে ধরে পয়সন মডেল। হার = সংশোধনের সংখ্যা ÷ বছর। দুটি সময়কাল দেখানো হয়েছে: পুরো ইতিহাস (${bnYear(all.since)}–${bnYear(all.until)}) আর গত ${bnNumber(recent.years)} বছর। রঙিন ফিতাটি হারের নিখুঁত (Garwood) ৯৫% পরিসর, আগামী ${bnNumber(all.horizon)} বছরের জন্য হিসাব করা।`,
+  'বারবার বদলানো: একটি অনুচ্ছেদে কতগুলো আলাদা সংশোধনের পাদটীকা আছে তা গোনা। একসঙ্গে বদলানো: একই সংশোধন দুটি অনুচ্ছেদেই পাদটীকা রেখে গেলে তারা একটি জোড়া; শুধু দুই বা তার বেশি বার এমন হওয়া জোড়া দেখানো।',
+  'কয়েকটিতে জমা: প্রতিটি অনুচ্ছেদের আলাদা সংশোধনের সংখ্যা থেকে লরেঞ্জ রেখা ও জিনি সূচক।',
+  'আদালতের রায়ের তারিখ সংবাদ থেকে নেওয়া; কোথাও লেখার আগে যাচাই করে নিন। এখানে কোনো রাজনৈতিক মত নেই।',
+].map(text => el('li', {}, ...withLatinTagged(text))));
+
+/* ---------- draw the charts (again on resize) ---------- */
+function drawCharts() {
+  hideTooltip();
+  drawTimeline(document.getElementById('chart-timeline'), data.amendments,
+    { firstYear: TIMELINE_START, lastYear: NOW, eras: analysis.eras, passedOn: a => yearFraction(amendmentBn(a.ordinal).passed),
+      describe: describeAmendment, onSelect: showAmendment });
+  drawDecades(document.getElementById('chart-decades'), decadeEntries, {
+    describe: (decade, count) => {
+      const name = `${bnYear(decade)}-এর দশক${decade + 10 > NOW ? ' (এখন পর্যন্ত)' : ''}`;
+      return { label: `${name}: ${bnNumber(count)}টি সংশোধন`, lines: [`${bnNumber(count)}টি সংশোধন`, name] };
+    },
   });
+  drawHeatmap(document.getElementById('chart-heatmap'), data.amendments.filter(a => a.touches.length), PARTS, {
+    partOf,
+    rowLabel: a => `${amendmentBn(a.ordinal).word} · ${bnYear(a.year)}`,
+    describe: (a, part, articles) => {
+      const lines = [`${bnNumber(articles.length)}টি অনুচ্ছেদ`, `${amendmentName(a.ordinal)} (${bnYear(a.year)})`, `ভাগ ${bnArticle(part.id)}: ${part.name}`];
+      if (articles.length) lines.push(articles.map(bnArticle).join(', '));
+      return { label: lines.join('। '), lines };
+    },
+  });
+  drawArcs(document.getElementById('chart-arcs'), analysis.cochange, {
+    describe: edge => {
+      const lines = [`${bnNumber(edge.weight)}টি সংশোধনে একসঙ্গে`, `অনুচ্ছেদ ${bnArticle(edge.a)} ও ${bnArticle(edge.b)}`,
+        sharedAmendments(edge).map(a => amendmentBn(a.ordinal).word).join(', ')];
+      return { label: lines.join('। '), lines };
+    },
+    onSelect: edge => openArticle(edge.a, true),
+  });
+  drawProjection(document.getElementById('chart-projection'), amendmentYears,
+    [{ key: 's1', ...all }, { key: 's2', ...recent }],
+    { firstYear: FIRST_YEAR, nowYear: NOW, horizonYear: HORIZON, describeYear });
+  drawLorenz(document.getElementById('chart-lorenz'), concentration.lorenz, {
+    describePoint: ([articleShare, changeShare]) => {
+      const lines = [`মোট পরিবর্তনের ${percent(changeShare)}`, `সবচেয়ে কম বদলানো ${percent(articleShare)} অনুচ্ছেদে`];
+      return { label: lines.join(', '), lines };
+    },
+  });
+}
 
-  showFindings('all');
-})();
+let drawnWidth = 0;
+let resizeTimer;
+function redrawIfWidthChanged() {
+  const width = document.getElementById('chart-timeline').clientWidth;
+  if (width === drawnWidth) return;
+  drawnWidth = width;
+  drawCharts();
+}
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(redrawIfWidthChanged, 150); });
+redrawIfWidthChanged();
+showFindings('all');
+
+const themeToggle = document.getElementById('theme-toggle');
+const showThemeState = () => themeToggle.setAttribute('aria-pressed', document.documentElement.dataset.theme === 'dark');
+themeToggle.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('songbidhan-theme', next); } catch (error) {}
+  showThemeState();
+});
+showThemeState();
 </script>
 </body>
 </html>
