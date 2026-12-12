@@ -1,4 +1,4 @@
-# Banglar Songbidhan
+# Bangladesher Songbidhan
 
 A Lean 4 checker for the Constitution of the People's Republic of Bangladesh, as published on
 [bdlaws](https://bdlaws.minlaw.gov.bd/act-367.html). Inspired by [Leanvidhan](https://github.com/Kuberwastaken/leanvidhan),

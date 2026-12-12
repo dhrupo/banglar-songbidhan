@@ -16,6 +16,13 @@ test('page is Bangla and the summary shows the export counts in Bangla digits', 
   await expect(page.getByText('সমস্যা (৪টি ত্রুটি)')).toBeVisible();
 });
 
+test('the site is named বাংলাদেশের সংবিধান and links to its repo', async ({ page }) => {
+  await expect(page).toHaveTitle(/^বাংলাদেশের সংবিধান: /);
+  await expect(page.getByRole('link', { name: 'বাংলাদেশের সংবিধান', exact: true })).toHaveAttribute('href', '#top');
+  await expect(page.locator('footer').getByRole('link', { name: 'GitHub' }))
+    .toHaveAttribute('href', 'https://github.com/dhrupo/bangladesher-songbidhan');
+});
+
 test('timeline has all 17 amendments with court status', async ({ page }) => {
   const points = page.locator('#chart-timeline [data-amendment]');
   await expect(points).toHaveCount(17);
